@@ -60,6 +60,7 @@ reader can find a decision by its number.
 | [D52](#d52-a-short-flag-can-take-a-plus-form-as-bash-takes-o-name-decided-amended-by-d53) | A short flag can take a plus form, as bash takes +o name | Decided. Amended by D53 |
 | [D53](#d53-a-command-can-read-plus-words-letters-and-a-value-at-the-end-as-bash-does-decided-amends-d52) | A command can read plus words, letters and a value at the end as bash does | Decided. Amends D52 |
 | [D54](#d54-a-command-can-read-long-flags-as-bash-does-decided) | A command can read long flags as bash does | Decided |
+| [D55](#d55-a-backslash-in-a-default-is-an-escape-only-before-a--decided) | A backslash in a default is an escape only before a $ | Decided |
 
 ## Purpose
 
@@ -2161,6 +2162,32 @@ command option for both, `BashLongFlags`, on 2026-11-28.
    environment do not change. `TestBashLongFlags` holds each case, and
    `FuzzCommandLine` has it on its sub command with bash's command line
    (D49).
+
+### D55. A backslash in a default is an escape only before a $. Decided.
+
+The `hail` session found on 2026-11-29, when it ran on Windows, that
+`ox.Default` took each backslash as an escape. A default of
+`internal\compat\testdata` became `internalcompattestdata`, and `C:\Users\x`
+became `C:Usersx`. `InterpolateVar` dropped a backslash before any character,
+where only `\$` needs an escape. A maintainer chose this rule on
+2026-11-29, and a point release, `v0.7.1`.
+
+1. A run of backslashes is as written, unless a `$` follows it. So
+   `C:\Users\x`, the UNC path `\\server\share` and `a\nb` stay as
+   written, and `\{` and `\}` are no escapes. Each was not needed, because
+   only `${` starts a variable.
+2. Before a `$`, as in bash, each pair `\\` is one backslash, and an odd last
+   backslash escapes the `$`. So `\$A` is a literal `$A`, `\\$A` is a
+   backslash and the value of `A`, and `\\\$A` is a backslash and a literal
+   `$A`.
+3. One trap is left: `C:\Users\$USER` reads as the path and a literal
+   `$USER`. A program writes `C:\Users\\$USER`, or a `/`.
+4. The escapes inside `${...}`, such as `${\$.store.book[*].author}`, and the
+   escapes of a struct tag do not change. A struct tag still writes the `\$`
+   of a default as `\\\\$`.
+5. A default that had a backslash before another character expands to
+   another value, such as `\n`, which gave `n` and gives `\n`. The cases of
+   `TestInterpolateVar` hold the rule.
 
 ## Open questions for the maintainers
 

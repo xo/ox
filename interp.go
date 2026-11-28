@@ -287,10 +287,25 @@ func InterpolateVar(ctx *Context, v any) (any, error) {
 	for i, n := 0, len(r); i < n; i++ {
 		switch {
 		case r[i] == '\\':
-			if c := peek(r, i+1, n); c != 0 {
-				_, _ = sb.WriteRune(c)
+			// a run of backslashes is as written, so that a Windows path
+			// keeps its separators. Before a $, as in bash, each pair is one
+			// backslash, and an odd last one escapes the $ (D55)
+			j := i
+			for j < n && r[j] == '\\' {
+				j++
 			}
-			i++
+			if j == n || r[j] != '$' {
+				_, _ = sb.WriteString(string(r[i:j]))
+				i = j - 1
+				continue
+			}
+			_, _ = sb.WriteString(strings.Repeat(`\`, (j-i)/2))
+			if (j-i)%2 == 1 {
+				_ = sb.WriteByte('$')
+				i = j
+				continue
+			}
+			i = j - 1
 			continue
 		case r[i] != '$':
 			_, _ = sb.WriteRune(r[i])

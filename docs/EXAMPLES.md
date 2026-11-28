@@ -2136,7 +2136,11 @@ func Example_sources() {
 
 A default can hold variables, such as `$HOME`, `$APPNAME`, `$APPCONFIG` and
 `${env::NAME}`. A filter after `|` changes the value, such as `|lower`. `\$`
-is a `$` that does not start a variable.
+is a `$` that does not start a variable. Any other backslash is as written,
+so a Windows path such as `C:\Users\app` keeps its separators. Before a `$`,
+as in bash, `\\` is one backslash, so `C:\Users\\$USER` gives the path and
+then the value of `USER`, where `C:\Users\$USER` gives a literal `$USER`
+(D55).
 
 ```go
 func Example_defaultVariables() {
