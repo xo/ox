@@ -7,7 +7,6 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"fmt"
-	"maps"
 	"reflect"
 	"slices"
 	"strings"
@@ -434,7 +433,7 @@ func (val *valMap[K]) Set(s string) error {
 
 func (val valMap[K]) String() string {
 	s := make([]string, len(val.v))
-	for i, k := range slices.Sorted(maps.Keys(val.v)) {
+	for i, k := range sortedKeys(val.v) {
 		value, _ := val.v[k].Get()
 		s[i] = toString[string](k) + ":" + value
 	}
@@ -443,7 +442,7 @@ func (val valMap[K]) String() string {
 
 func (val valMap[K]) Keys() []any {
 	keys := make([]any, len(val.v))
-	for i, k := range slices.Sorted(maps.Keys(val.v)) {
+	for i, k := range sortedKeys(val.v) {
 		keys[i] = k
 	}
 	return keys
@@ -454,6 +453,30 @@ func (val valMap[K]) Get(key any) Value {
 		return val.v[k]
 	}
 	return nil
+}
+
+// sortedKeys returns the keys of m in order. It compares the keys with < in
+// its own func, and does not call slices.Sorted, because TinyGo 0.45.0
+// compiles cmp.Less for the uint32 keys of a map flag with a bad call, and
+// fails with "verification error after compiling package". A float key that
+// is NaN has no place in the order, where cmp.Less put it first.
+//
+// TODO: use slices.Sorted(maps.Keys(m)) again when TinyGo compiles it.
+func sortedKeys[K cmp.Ordered](m map[K]Value) []K {
+	keys := make([]K, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	slices.SortFunc(keys, func(a, b K) int {
+		switch {
+		case a < b:
+			return -1
+		case b < a:
+			return 1
+		}
+		return 0
+	})
+	return keys
 }
 
 // Binder is the interface for binding values.

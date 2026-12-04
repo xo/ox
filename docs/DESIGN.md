@@ -294,7 +294,7 @@ standard `uuid` package. It is in three places:
 
 Each moves to a file with `//go:build go1.27`: `type_go127.go`,
 `otx/otx_go127.go` and `type_go127_test.go`. CI then builds and tests with Go
-1.25, 1.26 and 1.27, and with TinyGo 0.44.0. Rule 2 in `AGENTS.md` allows only
+1.25, 1.26 and 1.27, and with TinyGo 0.44.0 and 0.45.0. Rule 2 in `AGENTS.md` allows only
 `tinygo` and `!tinygo` as build constraints today, so D24 amends it to allow a
 Go release constraint too.
 

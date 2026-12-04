@@ -61,13 +61,18 @@ jobs:
             exit 1
           fi
   test-tinygo:
-    name: Test TinyGo
+    name: Test TinyGo ${{ matrix.tinygo-version }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 0.45.0 compiles some generics as 0.44.0 does not, see D56
+        tinygo-version: ["0.44.0", "0.45.0"]
     steps:
       - name: Install TinyGo
         uses: acifani/setup-tinygo@v2
         with:
-          tinygo-version: "0.44.0"
+          tinygo-version: ${{ matrix.tinygo-version }}
       - name: Checkout code
         uses: actions/checkout@v6
       - name: Test

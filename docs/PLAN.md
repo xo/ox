@@ -61,6 +61,7 @@ reader can find a decision by its number.
 | [D53](#d53-a-command-can-read-plus-words-letters-and-a-value-at-the-end-as-bash-does-decided-amends-d52) | A command can read plus words, letters and a value at the end as bash does | Decided. Amends D52 |
 | [D54](#d54-a-command-can-read-long-flags-as-bash-does-decided) | A command can read long flags as bash does | Decided |
 | [D55](#d55-a-backslash-in-a-default-is-an-escape-only-before-a--decided) | A backslash in a default is an escape only before a $ | Decided |
+| [D56](#d56-ox-builds-with-tinygo-0450-and-ci-tests-0440-and-0450-decided) | ox builds with TinyGo 0.45.0, and CI tests 0.44.0 and 0.45.0 | Decided |
 
 ## Purpose
 
@@ -2188,6 +2189,32 @@ where only `\$` needs an escape. A maintainer chose this rule on
 5. A default that had a backslash before another character expands to
    another value, such as `\n`, which gave `n` and gives `\n`. The cases of
    `TestInterpolateVar` hold the rule.
+
+### D56. ox builds with TinyGo 0.45.0, and CI tests 0.44.0 and 0.45.0. Decided.
+
+A maintainer found on 2026-12-05 that `ox` did not build with TinyGo 0.45.0,
+and asked for the fault and a fix. CI tested only TinyGo 0.44.0 (D17), so it
+did not see the fault. An agent made the choices below, and a maintainer
+accepted them on 2026-12-05.
+
+1. TinyGo 0.45.0, with Go 1.27.4, failed with "verification error after
+   compiling package github.com/xo/ox". LLVM found calls to
+   `cmp.Less[basic:uint32]` with the wrong arguments, and a compare of a
+   pointer with a `uint32` in `cmp.Less`. The root package, and each
+   package that imports it, failed.
+2. The cause is in TinyGo. A map flag with `uint32` keys sorts its keys with
+   `slices.Sorted(maps.Keys(m))` in `valMap[uint32]`, which calls
+   `cmp.Less[uint32]`, and TinyGo 0.45.0 compiles that call badly. Without
+   the `uint32` key type the package built. The same sort in a small program
+   built, so the fault needs more of the program than the sort.
+3. `sortedKeys` sorts the keys of a map flag with `slices.SortFunc` and a
+   compare with `<`, and not with `cmp.Less`. A `TODO` says to use
+   `slices.Sorted(maps.Keys(m))` again when TinyGo compiles it, as rule 2 of
+   `AGENTS.md` asks of a workaround for TinyGo. The order of the keys is the
+   same, except that a float key that is NaN has no place in it, where
+   `cmp.Less` put it first.
+4. CI tests the root module with TinyGo 0.44.0 and 0.45.0, so that a fault
+   of either release fails a build. Each `go.mod` keeps `go 1.25` (D24).
 
 ## Open questions for the maintainers
 

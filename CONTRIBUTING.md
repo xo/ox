@@ -50,7 +50,7 @@ for mod in hcl toml yaml test; do (cd $mod && golangci-lint run ./...); done
 
 `gofmt -l .` must print nothing, and `golangci-lint` v2.15.0 must report no
 finding. CI runs the same checks, and `tinygo test -v ./...` with TinyGo
-0.44.0.
+0.44.0 and 0.45.0.
 
 ## Writing
 

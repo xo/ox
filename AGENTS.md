@@ -73,7 +73,8 @@ that repository, such as dbmeta D110 or tblfmt D37.
    releases before it. Today these are Go 1.25, 1.26 and 1.27, so each
    `go.mod` declares `go 1.25`, or `go 1.25.0` when a dependency declares
    that, as `hcl/v2` does. When Go 1.28 comes out, each `go` line moves to
-   `go 1.26`. CI runs `tinygo test -v ./...` with TinyGo 0.44.0. Code that
+   `go 1.26`. CI runs `tinygo test -v ./...` with TinyGo 0.44.0 and
+   0.45.0. Code that
    differs between the compilers goes in `go.go`, behind
    `//go:build !tinygo`, and in `tinygo.go`, behind `//go:build tinygo`. Code
    that needs a feature that only a newer Go release has goes in a file with
@@ -203,11 +204,10 @@ go test ./_tools/cobraimport ./_tools/oximport/...
 go vet $(find _examples -name '*.go' -exec dirname {} \; | sort -u | sed 's|^|./|')
 ```
 
-It also runs
-`tinygo test -v ./...` in the root module with TinyGo 0.44.0. Each job runs
-on `ubuntu-latest`. TinyGo refuses a Go release that is newer than the
-releases that it knows. So if the local Go is 1.27, use TinyGo 0.44.0 or
-later.
+It also runs `tinygo test -v ./...` in the root module with TinyGo 0.44.0
+and 0.45.0. Each job runs on `ubuntu-latest`. TinyGo refuses a Go release
+that is newer than the releases that it knows. So if the local Go is 1.27,
+use TinyGo 0.44.0 or later.
 
 The tests of the package are in `package ox`, so they reach unexported
 names. `example_test.go` is in `package ox_test`, and its examples are the
