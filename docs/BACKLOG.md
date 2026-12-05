@@ -7,9 +7,10 @@ here and name it in the commit message.
 
 The number of an item never changes, so the order of the numbers is not the
 order of importance. B1 to B21 were collected on 2026-09-27, B22 to B29 on
-2026-11-09, B30 to B51 on 2026-11-26, B52 on 2026-11-27, and B53 to B60 on
-2026-11-28. A line number is at `eae81b9` for
-B1 to B21, and at `bb2641a` after that. Each item names where it came from:
+2026-11-09, B30 to B51 on 2026-11-26, B52 on 2026-11-27, B53 to B60 on
+2026-11-28, and B61 on 2026-12-05. A line number is at `c7da45b` for B13
+and B61, at `eae81b9` for the other items up to B21, and at `bb2641a` after
+that. Each item names where it came from:
 
 1. Probe: a small program ran `ox` and showed the fault.
 2. Read: the fault comes from reading the code, and no program ran it.
@@ -86,19 +87,31 @@ No item is open.
 
 ## Priority 3: config loading and smaller faults
 
-### B13. Two stand-ins wait for TinyGo to support Go 1.26.
+### B13. Two stand-ins wait for the `go` line to move to Go 1.26.
 
-- Where: `fields` at `cmd.go:1166-1179`, and `asExitError` at
-  `ox.go:728-736`.
+- Where: `fields` at `cmd.go:2118-2131`, and `asExitError` at
+  `ox.go:1183-1192`.
 - Text: `// TODO: remove this after tinygo supports go1.26+` and
   `// TODO: remove when tinygo supports go1.26.`
-- Plain description: CI runs TinyGo 0.44.0. Use `reflect.Type.Fields` and
-  `errors.AsType` when every compiler that `ox` supports has them.
-- Found: TODO. Lint: `modernize` reports the `NumField` loop at
-  `cmd.go:1173`.
-- Still open on 2026-11-27: a probe with TinyGo 0.44.0 and Go 1.27 found
-  that TinyGo has both `reflect.Type.Fields` and `errors.AsType`. But each
-  `go.mod` declares `go 1.25` (D24), and Go 1.25 has neither. So the
-  stand-ins stay until the `go` line moves to `go 1.26`, when Go 1.28 comes
-  out. CI pins TinyGo 0.44.0 since 2026-11-27, so TinyGo does not block it.
+- Plain description: Use `reflect.Type.Fields` and `errors.AsType` when
+  every compiler that `ox` supports has them.
+- Found: TODO. Lint: `modernize` reports the `NumField` loop in `fields`.
+- Still open on 2026-12-05: TinyGo 0.44.0 and 0.45.0 both have
+  `reflect.Type.Fields` and `errors.AsType`, so TinyGo does not block the
+  change. But each `go.mod` declares `go 1.25` (D24), and Go 1.25 has
+  neither. So the stand-ins stay until the `go` line moves to `go 1.26`,
+  when Go 1.28 comes out. When the change lands, also change the two
+  comments, because they name TinyGo and not the `go` line.
 
+### B61. A map flag sorts its keys with its own func, because of TinyGo 0.45.0.
+
+- Where: `sortedKeys` at `value.go:458-480`.
+- Text: `// TODO: use slices.Sorted(maps.Keys(m)) again when TinyGo compiles it.`
+- Plain description: TinyGo 0.45.0 fails with "verification error after
+  compiling package" on `cmp.Less[uint32]`, which `slices.Sorted` reaches
+  for the `uint32` keys of a map flag. `sortedKeys` compares the keys with
+  `<` in its own func, so `ox` builds (D56). When every TinyGo release that
+  CI tests compiles `slices.Sorted(maps.Keys(m))` for each key type of a map
+  flag, use it again in `valMap.String` and `valMap.Keys`, and remove
+  `sortedKeys`. A float key that is NaN then sorts first again.
+- Found: TODO.
