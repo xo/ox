@@ -896,8 +896,11 @@ func ExampleSpecial() {
 
 ### Write the version
 
-`ox.VersionString` sets the version. Without it, `ox` reads the version of
-the Go module from the build information.
+`ox.VersionString` sets the version. Without it, or when the version is
+empty or `0.0.0-dev` (`ox.DefaultVersionPlaceholder`), `ox` reads the
+version of the Go module from the build information. So a program that sets
+its version with `-ldflags -X main.version=1.2.3` writes the right version
+when a user builds it with `go install` and no `-X`.
 
 ```go
 func ExampleVersion() {

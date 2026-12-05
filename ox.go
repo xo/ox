@@ -62,6 +62,12 @@ var (
 	// DefaultVersionTrimPrefix is used by [DefaultVersionMapper] to trim the
 	// `v` prefix on build version.
 	DefaultVersionTrimPrefix = true
+	// DefaultVersionPlaceholder is the version that a program declares and
+	// sets at build time, such as with `-ldflags -X main.version=1.2.3`. When
+	// the version of a command is empty or the placeholder, [VersionString],
+	// [AppNameVersion] and [DefaultVersion] use [BuildVersion] in its place.
+	// So a program built with `go install` writes the version of its module.
+	DefaultVersionPlaceholder = "0.0.0-dev"
 	// DefaultVersion is the default version func.
 	DefaultVersion = func(ctx *Context) error {
 		var name string
@@ -72,12 +78,10 @@ var (
 		switch {
 		case ctx != nil && ctx.Exec != nil && ctx.Exec.Version != "":
 			ver = ctx.Exec.Version
-		case ctx != nil && ctx.Root != nil && ctx.Root.Version != "":
+		case ctx != nil && ctx.Root != nil:
 			ver = ctx.Root.Version
-		default:
-			ver = BuildVersion()
 		}
-		name, ver = DefaultVersionMapper(name, ver)
+		name, ver = DefaultVersionMapper(name, cmp.Or(versionOf(ver), "(devel)"))
 		var w io.Writer
 		if ctx != nil {
 			w = ctx.Stdout
@@ -1148,11 +1152,14 @@ func Ldist[T []E, E cmp.Ordered](a, b T) int {
 	return v[m]
 }
 
+// readBuildInfo reads the build info. A test replaces it.
+var readBuildInfo = debug.ReadBuildInfo
+
 // BuildVersion returns the version of the main module from the build info,
 // or "(devel)".
 func BuildVersion() string {
 	ver := "(devel)"
-	if info, ok := debug.ReadBuildInfo(); ok {
+	if info, ok := readBuildInfo(); ok {
 		mod := &info.Main
 		if mod.Replace != nil {
 			mod = mod.Replace
@@ -1160,6 +1167,19 @@ func BuildVersion() string {
 		if mod.Version != "" && mod.Version != "(devel)" {
 			ver = mod.Version
 		}
+	}
+	return ver
+}
+
+// versionOf returns ver, or the version of the build info when ver is empty or
+// [DefaultVersionPlaceholder]. When the build info has no version, as in a
+// build with `go run`, it returns ver.
+func versionOf(ver string) string {
+	if ver != "" && ver != DefaultVersionPlaceholder {
+		return ver
+	}
+	if v := BuildVersion(); v != "(devel)" {
+		return v
 	}
 	return ver
 }

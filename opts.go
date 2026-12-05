@@ -335,19 +335,21 @@ func Version() CommandOption {
 }
 
 // VersionString is a [Command] option to set the version displayed for the
-// command.
+// command. When the version is empty or [DefaultVersionPlaceholder], the
+// command gets the version of the build info, from [BuildVersion], if the
+// build info has one.
 func VersionString(version string) CommandOption {
 	return option{
 		name: "VersionString",
 		cmd: func(cmd *Command) error {
-			cmd.Version = version
+			cmd.Version = versionOf(version)
 			return nil
 		},
 	}
 }
 
 // AppNameVersion is a [Command] option to set the root app name and version.
-// Mostly used with [AppFrom].
+// Mostly used with [AppFrom]. It treats the version as [VersionString] does.
 func AppNameVersion(name, version string) CommandOption {
 	return option{
 		name: "AppNameVersion",
@@ -355,7 +357,7 @@ func AppNameVersion(name, version string) CommandOption {
 			if cmd.Parent != nil {
 				return ErrCanOnlyBeUsedWithRootCommand
 			}
-			cmd.Name, cmd.Version = name, version
+			cmd.Name, cmd.Version = name, versionOf(version)
 			return nil
 		},
 	}

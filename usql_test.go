@@ -23,7 +23,9 @@ func TestUsqlSample(t *testing.T) {
 		t.Skip("the go command is not in PATH")
 	}
 	bin := filepath.Join(t.TempDir(), "usql")
-	if buf, err := exec.Command(gobin, "build", "-o", bin, "./_examples/usql").CombinedOutput(); err != nil {
+	// -buildvcs=false leaves the version out of the build info, so that the
+	// sample writes its placeholder version in each checkout (D57)
+	if buf, err := exec.Command(gobin, "build", "-buildvcs=false", "-o", bin, "./_examples/usql").CombinedOutput(); err != nil {
 		t.Fatalf("building _examples/usql: %v\n%s", err, buf)
 	}
 	help, err := os.ReadFile(filepath.Join("testdata", "usql", "help.txt"))

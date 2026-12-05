@@ -53,7 +53,7 @@ reader can find a decision by its number.
 | [D45](#d45-a-port-range-type-and-strftime-layouts-decided) | A port range type, and strftime layouts | Decided |
 | [D46](#d46-a-value-of-helpvalue-can-run-funcs-decided-amended-by-d49-amended-by-d51) | A value of HelpValue can run funcs | Decided. Amended by D49. Amended by D51 |
 | [D47](#d47-a-bool-flag-can-have-a-negated-form-such-as---no-debug-decided) | A bool flag can have a negated form, such as --no-debug | Decided |
-| [D48](#d48-metadoc-writes-a-man-page-and-markdown-docs-decided) | metadoc writes a man page and Markdown docs | Decided |
+| [D48](#d48-metadoc-writes-a-man-page-and-markdown-docs-decided-amended-by-d57) | metadoc writes a man page and Markdown docs | Decided. Amended by D57 |
 | [D49](#d49-answers-of-2026-11-28-lint-in-ci-completion-of-help-values-and-fuzz-tests-decided-amends-d12-amends-d36-amends-d46) | Answers of 2026-11-28, lint in CI, completion of help values, and fuzz tests | Decided. Amends D12. Amends D36. Amends D46 |
 | [D50](#d50-the-substring-operator-follows-bash-and-base64-and-hex-write-their-text-decided-supersedes-d19) | The substring operator follows bash, and base64 and hex write their text | Decided. Supersedes D19 |
 | [D51](#d51-a-hook-flag-checks-its-value-against-valid-decided-amends-d46) | A hook flag checks its value against Valid | Decided. Amends D46 |
@@ -62,6 +62,7 @@ reader can find a decision by its number.
 | [D54](#d54-a-command-can-read-long-flags-as-bash-does-decided) | A command can read long flags as bash does | Decided |
 | [D55](#d55-a-backslash-in-a-default-is-an-escape-only-before-a--decided) | A backslash in a default is an escape only before a $ | Decided |
 | [D56](#d56-ox-builds-with-tinygo-0450-and-ci-tests-0440-and-0450-decided) | ox builds with TinyGo 0.45.0, and CI tests 0.44.0 and 0.45.0 | Decided |
+| [D57](#d57-a-placeholder-version-gives-way-to-the-version-of-the-build-info-decided-amends-d48) | A placeholder version gives way to the version of the build info | Decided. Amends D48 |
 
 ## Purpose
 
@@ -1713,7 +1714,7 @@ Help and completion:
 16. Completion offers each negated form after the names of its flag, and
     corrects a negated form as it corrects a name. It completes no value
     after a negated form, and nothing after `--no-debug=`.
-### D48. metadoc writes a man page and Markdown docs. Decided.
+### D48. metadoc writes a man page and Markdown docs. Decided. Amended by D57.
 
 B54 found that `ox` writes only help, and that `cobra/doc`, `urfave/cli`,
 `kong` and `kingpin` write a man page or Markdown docs. A maintainer chose
@@ -1804,7 +1805,8 @@ The agent that built it chose these. A maintainer confirmed them on
     has one.
 20. The source is the name of the root and its `Version`, from
     `ox.VersionString`. It does not use the version of the build info,
-    which changes with each build, such as `v0.2.1+dirty`. The manual is empty by default, so `man` writes the title of
+    which changes with each build, such as `v0.2.1+dirty`. D57 changes
+    this for a placeholder version. The manual is empty by default, so `man` writes the title of
     the section, such as "General Commands Manual". The section is an int.
 21. An empty `$SOURCE_DATE_EPOCH` counts as not set. An explicit date is
     written as it is, without a change to UTC.
@@ -2215,6 +2217,42 @@ accepted them on 2026-12-05.
    `cmp.Less` put it first.
 4. CI tests the root module with TinyGo 0.44.0 and 0.45.0, so that a fault
    of either release fails a build. Each `go.mod` keeps `go 1.25` (D24).
+
+### D57. A placeholder version gives way to the version of the build info. Decided. Amends D48.
+
+The `transit` session asked on 2026-12-06, for a maintainer, that a program
+built with `go install` write its real version. `transit` declares
+`var version = "0.0.0-dev"`, passes it with `ox.VersionString`, and sets the
+real version with `-ldflags -X` in `build.sh`. A build with `go install` gets
+no `-X`, so it wrote `0.0.0-dev`. `usql` has the same fault. A maintainer
+wanted the fix in `ox`, so that each program gets it, and chose the design
+below on 2026-12-06.
+
+1. `DefaultVersionPlaceholder` is `0.0.0-dev`, in the `var` block of
+   `ox.go`, as rule 3 of `AGENTS.md` asks of a default.
+2. When `VersionString` or `AppNameVersion` gets an empty version or the
+   placeholder, the command gets the version of the main module from the
+   build info, from `BuildVersion`. A program built with
+   `go install example.com/app@v0.8.1` gets `v0.8.1`, and `--version` writes
+   `0.8.1`, because `DefaultVersionMapper` trims the `v`.
+3. A version that the program sets with `-ldflags -X`, or any version other
+   than the placeholder, wins over the build info.
+4. When the build info has no version, as with `go run` or
+   `-buildvcs=false`, the command keeps the placeholder. A build in a
+   checkout gets the version that the `go` command writes from git, such as
+   `v0.8.2-0.20261206010203-0123456789ab+dirty`.
+5. `ox` does not use the `vcs.revision` setting. Since Go 1.24, a build in a
+   checkout has a version in its build info, so the revision helps only
+   where the build info has no version.
+6. `Command.Version` holds the version from the build info, so
+   `$APPVERSION` and the source of a `metadoc` page get it too. This
+   changes item 20 of D48 for a placeholder version. A program that wants
+   no version from the build info sets a version that is not the
+   placeholder.
+7. `DefaultVersion` treats the version of the command in the same way, so a
+   program that sets `Command.Version` itself gets the same result.
+8. `TestUsqlSample` builds the sample with `-buildvcs=false`, so that it
+   writes `usql 0.0.0-dev` in each checkout.
 
 ## Open questions for the maintainers
 

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os/exec"
+	"runtime/debug"
 	"strconv"
 	"strings"
 	"testing"
@@ -236,6 +237,56 @@ func testExitError(t *testing.T) *Command {
 // TestRunError holds that RunError returns each error and writes none, and
 // returns nil when help or the version stops the run. A run that exits stops
 // the test.
+// TestVersionPlaceholder runs a program built with a version in the build
+// info, as with go install, and with none, as with go run. The test is not
+// parallel, because it replaces readBuildInfo.
+func TestVersionPlaceholder(t *testing.T) {
+	orig := readBuildInfo
+	t.Cleanup(func() { readBuildInfo = orig })
+	tests := []struct {
+		name  string
+		build string
+		opt   CommandOption
+		ver   string
+		out   string
+	}{
+		{"go install, placeholder", "v0.8.1", VersionString("0.0.0-dev"), "v0.8.1", "app 0.8.1\n"},
+		{"go install, empty", "v0.8.1", VersionString(""), "v0.8.1", "app 0.8.1\n"},
+		{"go install, no version", "v0.8.1", nil, "", "app 0.8.1\n"},
+		{"go install, app name", "v0.8.1", AppNameVersion("app", "0.0.0-dev"), "v0.8.1", "app 0.8.1\n"},
+		{"ldflags", "v0.8.1", VersionString("0.8.2"), "0.8.2", "app 0.8.2\n"},
+		{"checkout", "v0.8.2-0.20261206010203-0123456789ab+dirty", VersionString("0.0.0-dev"), "v0.8.2-0.20261206010203-0123456789ab+dirty", "app 0.8.2-0.20261206010203-0123456789ab+dirty\n"},
+		{"go run, placeholder", "(devel)", VersionString("0.0.0-dev"), "0.0.0-dev", "app 0.0.0-dev\n"},
+		{"go run, empty", "(devel)", VersionString(""), "", "app (devel)\n"},
+		{"go run, no version", "", nil, "", "app (devel)\n"},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			readBuildInfo = func() (*debug.BuildInfo, bool) {
+				return &debug.BuildInfo{Main: debug.Module{Path: "example.com/app", Version: test.build}}, true
+			}
+			opts := []Option{Usage("app", "an app"), Version()}
+			if test.opt != nil {
+				opts = append(opts, test.opt)
+			}
+			ctx, err := NewContext(append(opts, Args("--version"))...)
+			if err != nil {
+				t.Fatalf("expected no error, got: %v", err)
+			}
+			if ctx.Root.Version != test.ver {
+				t.Errorf("expected version %q, got: %q", test.ver, ctx.Root.Version)
+			}
+			var stdout bytes.Buffer
+			if err := RunError(context.Background(), append(opts, Args("--version"), Pipe(nil, &stdout, &stdout))...); err != nil {
+				t.Fatalf("expected no error, got: %v", err)
+			}
+			if s := stdout.String(); s != test.out {
+				t.Errorf("expected %q, got: %q", test.out, s)
+			}
+		})
+	}
+}
+
 func TestRunError(t *testing.T) {
 	errFail := errors.New("fail")
 	tests := []struct {
