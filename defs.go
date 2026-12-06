@@ -649,9 +649,15 @@ func (help *CommandHelp) writeFlags(w StringWriter, all []*Flag, names []string,
 			neg = fmt.Sprintf(text.FlagNegatedSpec, v[0])
 		}
 		negs = append(negs, neg)
-		specs = append(specs, neg+g.SpecString())
 		indexes[section] = append(indexes[section], i)
-		width = max(width, len(specs[i]))
+		if g.ShortOnly {
+			// the spec takes the short column and the `--` of a long name
+			specs = append(specs, g.shortSpec())
+			width = max(width, len(specs[i])-6)
+		} else {
+			specs = append(specs, neg+g.SpecString())
+			width = max(width, len(specs[i]))
+		}
 		for _, v := range g.HelpValues {
 			width = max(width, len(g.Name)+1+len(v.Name))
 		}
@@ -682,9 +688,14 @@ func (help *CommandHelp) writeFlags(w StringWriter, all []*Flag, names []string,
 		for _, i := range indexes[section] {
 			_, _ = w.WriteString("\n  ")
 			g := flags[i]
-			if help.Column > 0 {
+			switch {
+			case help.Column > 0:
 				writeColumn(w, columnNames(g, negs[i], hasShort), help.FlagUsage(g), help.Column)
-			} else {
+			case g.ShortOnly:
+				_, _ = w.WriteString(specs[i])
+				_, _ = w.WriteString(strings.Repeat(" ", width+offset-2-len(specs[i])))
+				DefaultWrapTo(w, help.FlagUsage(g), DefaultWrapWidth, width+offset)
+			default:
 				switch {
 				case g.Short == "":
 					_, _ = w.WriteString(shortCol)
@@ -730,6 +741,9 @@ func (help *CommandHelp) addValues(w StringWriter, g *Flag, indent string, width
 // ends with the spec. neg is the spec of the negated form of the flag, such
 // as `[no-]`, which goes before the name.
 func columnNames(g *Flag, neg string, hasShort bool) string {
+	if g.ShortOnly {
+		return g.shortSpec()
+	}
 	var shorts, longs []string
 	if g.Short != "" {
 		shorts = append(shorts, g.Short)

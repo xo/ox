@@ -839,3 +839,171 @@ terminal. A program that wants the width of the terminal reads it, for
 example with `golang.org/x/term`, and sets `DefaultWrapWidth` before it
 calls `Run`. So `ox` starts no process and needs no build constraint for
 each system (D39, item 17).
+
+## GNU getopt_long for the applets of hail
+
+D58 decides the parts for B62 to B65, and they are built. The parts for B66
+to B68 are proposed, and they wait in the backlog, because `hail` handles
+them itself. The `hail` session asked on
+2026-12-06 which behaviors of GNU `getopt_long` `ox` supports, for its
+applets, such as `cp`, `head` and `ls`. Probes against `v0.8.0` found that
+`ox` already does these:
+
+| Behavior | How |
+| --- | --- |
+| Flags and operands mix, as in `cp a -v b` | the default |
+| The flags stop at the first operand, for `POSIXLY_CORRECT`, `env` and `nice` | `StopAtArg()` |
+| `--` ends the flags, and a lone `-` is an operand | the default |
+| A unique prefix of a long flag | `Abbrev()` |
+| `--color[=WHEN]`, where `--color always` leaves `always` an operand | `OptionalValue("WHEN")` |
+| A flag that counts, and a flag whose last value wins | `CountT`, and any flag that is not a slice or a map |
+| The order between flags, as in `ls -l -1` | a hook flag, which runs in the order of the command line |
+| A parse of a `[]string`, with no `os.Args` and no `os.Exit` | `RunError` with `Args` and `Pipe` |
+
+A program can run `RunError` from many goroutines at once, each with its own
+command tree. A probe ran 400 at once under the race detector with no
+report. The one package global that a run writes is the map of registered
+types, when a command first uses a type that reads its own text (D41).
+`typeMu` guards it. A program calls `RegisterConfigLoader`,
+`RegisterConfigLoaderOrder`, `RegisterConfigFormat` and `RegisterDoc` only
+from `init`, and does not assign a `Default` variable while a run goes on.
+
+### A flag with a short name only
+
+B62. The option `ShortOnly()` takes a flag only by its short name:
+
+```go
+ox.Flags().
+	Bool("one", "list one file per line", ox.Short("1"), ox.ShortOnly()).
+	String("delimiter", "use DELIM in place of TAB", ox.Short("d"), ox.Spec("DELIM"), ox.ShortOnly())
+```
+
+1. The name stays the key of the value in `Context.Vars`, of the
+   environment, of a config file and of a bind. So `Vars["one"]` holds the
+   value of `-1`.
+2. The parse refuses `--one` with `ErrUnknownFlag`. A prefix of `Abbrev`
+   does not match it, and the flag has no negated form.
+3. Help writes `-1` and `-d DELIM`, with no long name. A short name takes
+   its value after a space, whatever `text.FlagSpecSpacer` is, and an
+   optional value follows the name with no `=`, as in `-c[WHEN]`. A
+   `metadoc` page and completion do the same.
+4. `NewFlag` fails with `ErrInvalidValue` when the flag has no short name,
+   or when it has an alias, a negated form or a value of `HelpValue`,
+   because each one is a long name.
+5. The tag option is `shortonly`, as `noenv` names `NoEnv()`.
+
+A flag with an empty name is the other way. It is not proposed, because the
+value, the environment and a config file need a key.
+
+### A flag error with fields
+
+B63. Each error of a flag on the command line is a `FlagError`. The parse
+passes it to `Context.Continue` too.
+
+```go
+// FlagError is an error of a flag on the command line.
+type FlagError struct {
+	// Kind is ErrUnknownFlag, ErrMissingArgument, ErrAmbiguousFlag,
+	// ErrInvalidValue or ErrUnexpectedArgument. It is ErrInvalidValue for
+	// any other error of a value, and empty for ErrExit.
+	Kind Error
+	// Arg is the flag as the command line wrote it, such as -z, +o, --foo
+	// or --co.
+	Arg string
+	// Flag is the flag, or nil for an unknown or an ambiguous flag.
+	Flag *Flag
+	// Value is the value that the command line gave, for ErrInvalidValue
+	// and ErrUnexpectedArgument.
+	Value string
+	// Matches are the long names that an ambiguous prefix matches, such as
+	// --color and --context, in the order in which the command defines
+	// them, then those of each parent.
+	Matches []string
+	// Err is the error under the flag, as the text of the error writes it.
+	// It wraps Kind, and it can wrap a cause, such as an error of strconv.
+	Err error
+}
+```
+
+1. `Error` returns the text of today, such as `-z: unknown flag` and
+   `--co: ambiguous flag: --color, --context`. So a program that writes
+   the error sees no change.
+2. `Unwrap() []error` returns `Kind` and `Err`, so `errors.Is(err,
+   ErrUnknownFlag)` works as before, and `errors.As` finds the error of
+   `strconv`. An error of a hook func gets the kind `ErrInvalidValue`, so
+   `errors.Is(err, ErrInvalidValue)` is now true for it. A stop of a value
+   of `HelpValue` has no kind, so that it is not an invalid value.
+3. A program gets the fields with `errors.As(err, &fe)`, where `fe` is a
+   `*ox.FlagError`. The receiver is `err`, as on `SuggestionError`.
+4. An error from the environment or a config file, and an error of a
+   positional argument, is not a `FlagError`.
+
+### The command line of GNU getopt
+
+B64 and B65. The command option `Getopt()` reads the flags of the command
+as GNU `getopt_long` does. A sub command inherits it, as with
+`LetterClusters()`. It is opt-in, because many Go programs take
+`--debug=false` and `-n=5`.
+
+1. A long flag that takes no value refuses `--name=value` with a
+   `FlagError` of the new kind `ErrUnexpectedArgument`. A flag takes no value
+   when it has `NoArg` and not `OptionalValue`, such as a bool flag. So
+   `--context=1` and `--context=x` fail. A flag with `OptionalValue` keeps
+   `--name=value`, and the negated form `--no-name` works as before.
+2. A short flag never reads `=` as a separator. A short flag that takes a
+   value takes the rest of the word, so `-d=` gives `=`, and `-n=5` gives
+   `=5`, which an int flag refuses. A short flag that takes no value reads
+   the `=` as the next letter, so `-l=` fails with `ErrUnknownFlag` for
+   `-=`.
+3. A short flag with `OptionalValue` takes the rest of the word as its
+   value, as in `-cWHEN`. When the flag ends the word, it takes no value, so
+   `-c WHEN` leaves `WHEN` an operand.
+4. `Getopt()` does not turn on `Abbrev()` or `StopAtArg()`. A program adds
+   each one that it wants.
+5. `NewCommand` fails with `ErrInvalidValue` when a command has `Getopt()`
+   and `LetterClusters()`, because the two read the value of a short flag
+   in different ways.
+
+### The old numeric options
+
+B66. `hail` rewrites these words itself, so this part waits. The command
+option `NumberWords(f)` will let the command do the rewrite:
+
+```go
+// planned
+func NumberWords(f func(i int, word string) ([]string, bool)) CommandOption
+```
+
+Before the parse reads a word that starts with `-` or `+` and a digit, and
+that comes before `--`, it calls `f` with the place of the word in the
+command line and the word. When `f` returns true, the parse reads the words
+that `f` returns in place of the word. So `head` maps `-5` to `-n 5`, and
+`tail` maps `+3` to `-n +3`. The place lets `f` take the word only as the
+first word, as GNU `head` does.
+
+### The texts of GNU getopt
+
+B67. `hail` writes these texts itself from the kinds of B63, so this part
+waits. The method `FlagError.Getopt` will return the text of GNU, without
+the name of the program:
+
+| Kind | Text |
+| --- | --- |
+| `ErrUnknownFlag`, short | `invalid option -- 'z'` |
+| `ErrUnknownFlag`, long | `unrecognized option '--foo'` |
+| `ErrMissingArgument`, short | `option requires an argument -- 'n'` |
+| `ErrMissingArgument`, long | `option '--lines' requires an argument` |
+| `ErrUnexpectedArgument` | `option '--context' doesn't allow an argument` |
+| `ErrAmbiguousFlag` | `option '--co' is ambiguous; possibilities: '--color' '--context'` |
+
+Each text is a variable in `text/text.go`, as rule 3 of `AGENTS.md` asks.
+`Getopt` returns false for `ErrInvalidValue`, because each GNU program
+writes its own text for a bad value.
+
+### A flag only as the sole argument
+
+B68. `hail` handles this itself, so this part waits. The flag option
+`SoleArg()` will take a flag only when it is the only word of the command
+line. In any other place, the word is a positional argument. So `true` and
+`[` define their help and version flags with `Special("hook:help")` or
+`Special("hook:version")` and `SoleArg()`.

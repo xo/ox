@@ -433,6 +433,19 @@ func newFlags(help *ox.CommandHelp, all []*ox.Flag) []flagDoc {
 				shorts = append(shorts, "+"+g.Short)
 			}
 		}
+		if g.ShortOnly {
+			// the short name alone, with an optional value after it, as
+			// help writes it
+			arg := strings.TrimPrefix(g.SpecString(), g.Name)
+			switch {
+			case g.Optional && g.Spec != "":
+				arg = "[" + g.Spec + "]"
+			case arg != "":
+				arg = " " + strings.TrimPrefix(arg, text.FlagSpecSpacer)
+			}
+			v = append(v, flagDoc{names: shorts, arg: arg, usage: flagUsage(help, g)})
+			continue
+		}
 		// a negated form shows before the name, as help writes it, such as
 		// --[no-]debug
 		long := "--" + g.Name

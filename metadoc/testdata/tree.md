@@ -104,6 +104,8 @@ app put [flags] [args]
 
 #### Options
 
+- `-D DELIM`: the delimiter
+- `-1`: write one name per line
 - `-h, --help`: show help, then exit
 
 ### app version

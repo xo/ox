@@ -63,6 +63,7 @@ reader can find a decision by its number.
 | [D55](#d55-a-backslash-in-a-default-is-an-escape-only-before-a--decided) | A backslash in a default is an escape only before a $ | Decided |
 | [D56](#d56-ox-builds-with-tinygo-0450-and-ci-tests-0440-and-0450-decided) | ox builds with TinyGo 0.45.0, and CI tests 0.44.0 and 0.45.0 | Decided |
 | [D57](#d57-a-placeholder-version-gives-way-to-the-version-of-the-build-info-decided-amends-d48) | A placeholder version gives way to the version of the build info | Decided. Amends D48 |
+| [D58](#d58-a-command-can-read-flags-as-gnu-getopt_long-does-decided) | A command can read flags as GNU getopt_long does | Decided |
 
 ## Purpose
 
@@ -2254,6 +2255,47 @@ below on 2026-12-06.
 8. `TestUsqlSample` builds the sample with `-buildvcs=false`, so that it
    writes `usql 0.0.0-dev` in each checkout.
 
+### D58. A command can read flags as GNU getopt_long does. Decided.
+
+The `hail` session asked on 2026-12-06 which behaviors of GNU
+`getopt_long` `ox` supports, for its applets, such as `cp`, `head` and
+`ls`. Probes against `v0.8.0` found seven gaps, B62 to B68. A maintainer
+accepted the design of B62 to B65 on 2026-12-06, and an agent built it as
+"GNU getopt_long for the applets of hail" in [DESIGN.md](DESIGN.md) says.
+B66 to B68 stay in the backlog, because `hail` handles them itself.
+
+1. `ShortOnly()` takes a flag only by its short name, as `ls -1` takes it
+   (B62). The name stays the key of the value. The command line refuses
+   the name, a prefix of `Abbrev` does not match it, and help, completion
+   and `metadoc` write only the short name, such as `-d DELIM`. The tag
+   option is `shortonly`. The flag must have a short name, and it cannot
+   have an alias, a negated form or a value of `HelpValue`.
+2. Each error of a flag on the command line is a `FlagError` (B63). Its
+   fields are `Kind`, `Arg`, `Flag`, `Value`, `Matches` and `Err`.
+   `Error` writes the text of before, so a program that writes the error
+   sees no change. `Unwrap` returns `Kind` and `Err`, so `errors.Is` finds
+   the kind as before, and `errors.As` finds a cause, such as an error of
+   `strconv`.
+3. `Kind` is `ErrInvalidValue` for an error of a value that has no kind,
+   such as an error of a hook func. So `errors.Is(err, ErrInvalidValue)`
+   is now true for such an error. `Kind` is empty for `ErrExit`, which a
+   value of `HelpValue` gives, so that a stop is not an invalid value.
+4. `Matches` holds the long names of an ambiguous prefix in the order of
+   the flags, as `hail` asked. The text of the error still writes them in
+   sorted order.
+5. `Getopt()` is a command option that a sub command inherits (B64 and
+   B65). A long flag with `NoArg` and without `OptionalValue` refuses
+   `--name=value` with the new kind `ErrUnexpectedArgument`. A short flag
+   never reads `=` as a separator, so `cut -d=` sets `=`. A short flag with
+   `OptionalValue` takes the rest of its word, as in `-cWHEN`.
+6. `Getopt()` is opt-in, because many Go programs take `--debug=false`
+   and `-n=5`. It does not turn on `Abbrev()` or `StopAtArg()`. A command
+   with `Getopt()` and `LetterClusters()` fails with `ErrInvalidValue`.
+7. A program can run `RunError` from many goroutines at once, each with its
+   own command tree. A probe ran 400 at once under the race detector with
+   no report. The one package global that a run writes is the map of
+   registered types, which `typeMu` guards.
+
 ## Open questions for the maintainers
 
 An open question is not a decision. When a maintainer answers one, the
@@ -2285,3 +2327,5 @@ recommendation.
     TinyGo (D49).
 15. Answered on 2026-11-28: `Get` of `Base64T` and `HexT` writes the encoded
     text (D50).
+16. Answered on 2026-12-06: build B62 to B65 as designed, and keep B66 to
+    B68 in the backlog (D58).

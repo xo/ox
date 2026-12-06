@@ -8,9 +8,10 @@ here and name it in the commit message.
 The number of an item never changes, so the order of the numbers is not the
 order of importance. B1 to B21 were collected on 2026-09-27, B22 to B29 on
 2026-11-09, B30 to B51 on 2026-11-26, B52 on 2026-11-27, B53 to B60 on
-2026-11-28, and B61 on 2026-12-05. A line number is at `c7da45b` for B13
-and B61, at `eae81b9` for the other items up to B21, and at `bb2641a` after
-that. Each item names where it came from:
+2026-11-28, B61 on 2026-12-05, and B62 to B68 on 2026-12-06. A line number
+is at `c7da45b` for B13 and B61, at `1390b66` for B66 to B68, at `eae81b9`
+for the other items up to B21, and at `bb2641a` after that. Each item names
+where it came from:
 
 1. Probe: a small program ran `ox` and showed the fault.
 2. Read: the fault comes from reading the code, and no program ran it.
@@ -38,7 +39,7 @@ B43, B46, B47, B48, B49, B50 and B51. D36 lists the choices that it made.
 A maintainer tagged `v0.1.0` the same day, which closed B22. B13 waits
 for the `go` line of D24. B55 closed on 2026-11-28 (D44), and B19, B52, B53
 and B54 closed the same day (D45, D46, D47 and D48), then B56, B57 and B58
-(D53), and B59 and B60 (D54).
+(D53), and B59 and B60 (D54). B62 to B65 closed on 2026-12-06 (D58).
 
 ## Priority 1: needed before usql moves, or wrong today
 
@@ -86,6 +87,43 @@ The prototype found that these work today, with no change to `ox`:
 No item is open.
 
 ## Priority 3: config loading and smaller faults
+
+The `hail` session asked on 2026-12-06 which behaviors of GNU
+`getopt_long` `ox` supports, for its applets. Probes against `v0.8.0` found
+seven gaps. B62 to B65 closed with D58. `hail` handles B66, B67 and B68 by
+hand, as GNU programs do before they call `getopt`. The design of each one
+is in "GNU getopt_long for the applets of hail" in [DESIGN.md](DESIGN.md),
+and it is proposed.
+
+### B66. ox does not read the old numeric options.
+
+- Where: `parse` at `parse.go:45`.
+- Plain description: GNU `head -5` means `head -n 5`, and `tail +3`,
+  `tail -3c`, `nice -10`, `fold -80` and `uniq -2` are like it. `ox` fails
+  on `-5` with `ErrUnknownFlag`, and reads `+3` as an operand. `hail`
+  rewrites these words before it passes them to `ox.Args`, as GNU does
+  before `getopt`. `NumberWords` lets the command do the rewrite.
+- Found: Probe, and a session: `hail`, item 2. `hail` does it by hand.
+
+### B67. ox cannot write the texts of GNU getopt.
+
+- Where: `text/text.go`, which has no such text.
+- Plain description: GNU programs write texts such as
+  `invalid option -- 'z'` and `unrecognized option '--foo'`. `ox` writes
+  `error: -z: unknown flag` with `Run`, and nothing with `RunError`.
+  `FlagError.Getopt` writes the text of GNU from the fields of
+  `FlagError`.
+- Found: Probe, and a session: `hail`, item 4. `hail` does it by hand from
+  the fields of `FlagError`.
+
+### B68. A flag cannot be taken only as the sole argument.
+
+- Where: `parse` at `parse.go:45`.
+- Plain description: GNU `true` and `[` take `--help` and `--version` only
+  when the flag is the only word of the command line. In any other place,
+  `true` ignores the word, and `[` reads it as an operand. `ox` takes a flag
+  in any place. `SoleArg()` takes a flag only as the only word.
+- Found: Probe, and a session: `hail`, item 7. `hail` does it by hand.
 
 ### B13. Two stand-ins wait for the `go` line to move to Go 1.26.
 

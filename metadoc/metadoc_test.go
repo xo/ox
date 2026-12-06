@@ -24,7 +24,8 @@ var date = time.Date(2026, 11, 28, 0, 0, 0, 0, time.UTC)
 // treeOpts returns the options of the command tree of the tests: a root with
 // flags, an inherited flag, a local flag, a hidden flag, a deprecated flag,
 // allowed values, a sub command with arguments, an example and a sub command
-// of its own, and a hidden and a deprecated command.
+// of its own, a sub command with flags that have a short name only, and a
+// hidden and a deprecated command.
 func treeOpts(extra ...ox.Option) []ox.Option {
 	return append([]ox.Option{
 		ox.Usage("app", "copy files between hosts"),
@@ -59,6 +60,9 @@ func treeOpts(extra ...ox.Option) []ox.Option {
 		),
 		ox.Sub(
 			ox.Usage("put", "put a file"),
+			ox.Flags().
+				String("delimiter", "the delimiter", ox.Short("D"), ox.Spec("DELIM"), ox.ShortOnly()).
+				Bool("one", "write one name per line", ox.Short("1"), ox.ShortOnly()),
 			ox.Exec(func() {}),
 		),
 		ox.Sub(

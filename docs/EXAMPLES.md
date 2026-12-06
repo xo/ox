@@ -246,6 +246,8 @@ option after the description is one of these:
 | --- | --- |
 | `name:NAME` | sets the name of the flag |
 | `short:C` | sets the short name, one character |
+| `shortonly` | takes the flag only by its short name, as `ls -1` takes it |
+| `plus` | lets the short name take a `+`, as bash takes `+o name` |
 | `alias:NAME` | adds one alias |
 | `aliases:A\|B` | adds more than one alias, separated by `\|` |
 | `spec:TEXT` | sets the text after the flag in the help, such as `FILE` |
@@ -1318,6 +1320,64 @@ func ExampleLetterClusters() {
 	// error: +z: unknown flag
 	// errexit on
 	// error: -=: unknown flag
+}
+```
+
+### Read a command line as GNU getopt_long does
+
+`ox.Getopt()` reads flags as GNU `getopt_long` does. A long flag that takes
+no value refuses one after `=`, so `--context=1` fails with
+`ox.ErrUnexpectedArgument`. A short flag takes the rest of its word as its
+value, so `-d=` gives `=`. A short flag with `ox.OptionalValue` takes the
+rest of the word too, as in `-cWHEN`. `ox.ShortOnly()` takes a flag only by
+its short name, as `ls -1` takes it, and help writes `-1` alone. Each error
+of a flag on the command line is an `*ox.FlagError`. Its fields hold the
+kind, the flag as the command line wrote it, the flag, the value and the
+names that an ambiguous prefix matches. So a program writes the messages of
+GNU itself (D58).
+
+```go
+func ExampleGetopt() {
+	run := func(args ...string) {
+		var delim, color string
+		var one bool
+		err := ox.RunError(
+			context.Background(),
+			ox.Usage("ls", "list files"),
+			ox.Getopt(),
+			ox.Abbrev(),
+			ox.Flags().
+				Bool("one", "list one file per line", ox.Short("1"), ox.ShortOnly(), ox.Bind(&one)).
+				String("delimiter", "use DELIM in place of TAB", ox.Short("d"), ox.Spec("DELIM"), ox.ShortOnly(), ox.Bind(&delim)).
+				String("color", "color the output", ox.OptionalValue("WHEN"), ox.NoArg(true, "always"), ox.Bind(&color)).
+				Bool("context", "write the security context"),
+			ox.Exec(func() {
+				fmt.Printf("one=%t delimiter=%q color=%q\n", one, delim, color)
+			}),
+			ox.Args(args...),
+		)
+		var fe *ox.FlagError
+		switch {
+		case !errors.As(err, &fe):
+		case fe.Kind == ox.ErrUnknownFlag && strings.HasPrefix(fe.Arg, "--"):
+			fmt.Printf("ls: unrecognized option '%s'\n", fe.Arg)
+		case fe.Kind == ox.ErrUnexpectedArgument:
+			fmt.Printf("ls: option '--%s' doesn't allow an argument\n", fe.Flag.Name)
+		case fe.Kind == ox.ErrAmbiguousFlag:
+			fmt.Printf("ls: option '%s' is ambiguous; possibilities: '%s'\n", fe.Arg, strings.Join(fe.Matches, "' '"))
+		}
+	}
+	run("-1", "-d=")
+	run("--col")
+	run("--one")
+	run("--context=1")
+	run("--co")
+	// Output:
+	// one=true delimiter="=" color=""
+	// one=false delimiter="" color="always"
+	// ls: unrecognized option '--one'
+	// ls: option '--context' doesn't allow an argument
+	// ls: option '--co' is ambiguous; possibilities: '--color' '--context'
 }
 ```
 

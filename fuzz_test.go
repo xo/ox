@@ -12,7 +12,8 @@ import (
 // tree uses most features of the parse: short and long flags, a count, a
 // slice, a map, an optional value with a func, allowed values, a local flag,
 // plus forms, prefixes, negated bools, a sub command with bash's command
-// line, sub commands with aliases, typed and variadic arguments, a stop at
+// line, a sub command with GNU getopt_long's command line and flags with a
+// short name only, sub commands with aliases, typed and variadic arguments, a stop at
 // the first argument, and help, version and completion.
 func fuzzOpts() []Option {
 	return []Option{
@@ -54,6 +55,16 @@ func fuzzOpts() []Option {
 				Bool("norc", "read no startup file").
 				Var("opt", "set an option", HookT, Default(func(*Context, string) error { return nil }), Short("O"), AllowPlus(), OptionalAtEnd()).
 				Hook("trace", "trace each command", func(*Context) {}, Short("x"), AllowPlus()),
+			Exec(func(context.Context, []string) {}),
+		),
+		Sub(
+			Usage("cut", "a command with GNU getopt_long's command line"),
+			Getopt(),
+			Flags().
+				String("delimiter", "the delimiter", Short("d"), ShortOnly()).
+				Bool("one", "one per line", Short("1"), ShortOnly()).
+				String("color", "color the output", Short("c"), OptionalValue("WHEN")).
+				Int("fields", "the fields", Short("f")),
 			Exec(func(context.Context, []string) {}),
 		),
 		Sub(
@@ -122,6 +133,13 @@ func FuzzCommandLine(f *testing.F) {
 		"sh\n-x\n--norc",
 		"sh\n--norc=1",
 		"sh\n-x\n--\n--norc",
+		"cut\n-d=\n-1",
+		"cut\n-d\n,\n-f=2",
+		"cut\n--one",
+		"cut\n--color=always\n-calways\n-c\nx",
+		"cut\n--verbose=1",
+		"cut\n-1=",
+		"__complete\ncut\n-",
 	} {
 		f.Add(s)
 	}

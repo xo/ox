@@ -106,6 +106,10 @@ type Command struct {
 	// BashLongFlags reads long flags as bash does: only before the first
 	// short flag, and without a value after `=`. See [BashLongFlags].
 	BashLongFlags bool
+	// Getopt reads flags as GNU getopt_long does: a long flag that takes no
+	// value refuses one after `=`, and a short flag takes the rest of its
+	// word as its value. A sub command inherits it. See [Getopt].
+	Getopt bool
 
 	// noArgs is true when [ValidArgs] allows no argument. It follows the
 	// bools above, so that the bools share one word of memory.
@@ -142,6 +146,9 @@ func NewCommand(opts ...Option) (*Command, error) {
 	// the root checks the whole tree, because a sub command can be built
 	// before the root gets NegateBools
 	if err := cmd.checkNegated(cmd.Parent == nil && len(cmd.NegateBools) != 0); err != nil {
+		return nil, err
+	}
+	if err := cmd.checkGetopt(cmd.Parent == nil); err != nil {
 		return nil, err
 	}
 	return cmd, nil
@@ -549,6 +556,23 @@ func (cmd *Command) lazyErr() error {
 	return nil
 }
 
+// ambiguousError is the error of a prefix of a long flag that matches more
+// than one flag. names are the long names that it matches, with their
+// dashes, in the order of the flags.
+type ambiguousError struct {
+	names []string
+}
+
+// Error satisfies the [error] interface. It writes the names in order.
+func (err *ambiguousError) Error() string {
+	return string(ErrAmbiguousFlag) + ": " + strings.Join(slices.Sorted(slices.Values(err.names)), ", ")
+}
+
+// Unwrap returns [ErrAmbiguousFlag].
+func (err *ambiguousError) Unwrap() error {
+	return ErrAmbiguousFlag
+}
+
 // longFlag returns the long flag of the command with the name. It returns
 // true when the name is a negated form of the flag, such as `no-debug` for a
 // bool flag `debug` (see [NegateBools]). When no flag has the name, and
@@ -559,7 +583,8 @@ func (cmd *Command) lazyErr() error {
 // error wraps [ErrUnknownFlag], or [ErrAmbiguousFlag] when the prefix
 // matches more than one flag.
 func (cmd *Command) longFlag(name string) (*Flag, bool, error) {
-	if g := cmd.Flag(name, true, false); g != nil {
+	// a flag with ShortOnly has no long name
+	if g := cmd.Flag(name, true, false); g != nil && !g.ShortOnly {
 		return g, false, nil
 	}
 	prefixes := cmd.negatePrefixes()
@@ -581,6 +606,9 @@ func (cmd *Command) longFlag(name string) (*Flag, bool, error) {
 	var names []string
 	seen := make(map[string]bool)
 	for g := range cmd.WalkFlags(true, true) {
+		if g.ShortOnly {
+			continue
+		}
 		longs := prepend(g.aliases(true), g.Name)
 		n := len(longs)
 		longs = append(longs, cmd.negatedNames(g, prefixes)...)
@@ -607,8 +635,7 @@ func (cmd *Command) longFlag(name string) (*Flag, bool, error) {
 	case 1:
 		return matches[0].g, matches[0].neg, nil
 	}
-	slices.Sort(names)
-	return nil, false, fmt.Errorf("%w: %s", ErrAmbiguousFlag, strings.Join(names, ", "))
+	return nil, false, &ambiguousError{names: names}
 }
 
 // hasPlus returns true when the command, or a parent, has a flag with
@@ -737,6 +764,35 @@ func (cmd *Command) bashLongFlags() bool {
 		}
 	}
 	return false
+}
+
+// getopt returns true when the command, or a parent, has [Getopt].
+func (cmd *Command) getopt() bool {
+	for c := cmd; c != nil; c = c.Parent {
+		if c.Getopt {
+			return true
+		}
+	}
+	return false
+}
+
+// checkGetopt returns an error when the command has [Getopt] and
+// [LetterClusters], which read the value of a short flag in two ways. When
+// tree is true, it checks each sub command too, because a sub command can be
+// built before the root gets one of them.
+func (cmd *Command) checkGetopt(tree bool) error {
+	if cmd.getopt() && cmd.letterClusters() {
+		return fmt.Errorf("command %s: Getopt: %w: the command has LetterClusters", cmd.Name, ErrInvalidValue)
+	}
+	if !tree {
+		return nil
+	}
+	for _, c := range cmd.Commands {
+		if err := c.checkGetopt(true); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // letterClusters returns true when the command, or a parent, has
@@ -1210,6 +1266,9 @@ type Flag struct {
 	// OptionalAtEnd lets a flag that takes a value be the last word of the
 	// command line without one. See [OptionalAtEnd].
 	OptionalAtEnd bool
+	// ShortOnly takes the flag only by its short name. The name is the key of
+	// its value. See [ShortOnly].
+	ShortOnly bool
 	// Split is a split separator, to split values for slices/arrays/maps.
 	Split string
 	// Layout is the Go layout of a [TimestampT], [DateTimeT], [DateT] or
@@ -1394,6 +1453,14 @@ func NewFlag(name, usage string, opts ...Option) (*Flag, error) {
 		return nil, fmt.Errorf("flag %s: AllowPlus: %w: a count has no plus form", g.Name, ErrAppliedToInvalidType)
 	case g.OptionalAtEnd && g.NoArg:
 		return nil, fmt.Errorf("flag %s: OptionalAtEnd: %w: the flag takes no value", g.Name, ErrAppliedToInvalidType)
+	case g.ShortOnly && g.Short == "":
+		return nil, fmt.Errorf("flag %s: ShortOnly: %w: the flag has no short name", g.Name, ErrInvalidValue)
+	case g.ShortOnly && len(g.aliases(true)) != 0:
+		return nil, fmt.Errorf("flag %s: ShortOnly: %w: an alias is a long name", g.Name, ErrInvalidValue)
+	case g.ShortOnly && len(g.HelpValues) != 0:
+		return nil, fmt.Errorf("flag %s: ShortOnly: %w: a help value is a long name", g.Name, ErrInvalidValue)
+	case g.ShortOnly && g.Negatable:
+		return nil, fmt.Errorf("flag %s: ShortOnly: %w: a negated form is a long name", g.Name, ErrInvalidValue)
 	}
 	return g, nil
 }
@@ -1624,6 +1691,25 @@ func (g *Flag) specArg() string {
 	return text.FlagSpecSpacer + g.Type.String()
 }
 
+// shortSpec returns the names and the spec of a flag with [Flag.ShortOnly],
+// as help writes them, such as `-d DELIM`, `-1`, `-c[WHEN]` or `-o, +o NAME`.
+// An optional value follows the short name with no `=`, as getopt takes it.
+func (g *Flag) shortSpec() string {
+	s := "-" + g.Short
+	if g.AllowPlus {
+		s += ", +" + g.Short
+	}
+	switch arg := g.specArg(); {
+	case g.Optional && g.Spec != "":
+		return s + "[" + g.Spec + "]"
+	case arg != "":
+		// a short flag takes its value after a space, whatever the spacer
+		// of a long flag is
+		return s + " " + strings.TrimPrefix(arg, text.FlagSpecSpacer)
+	}
+	return s
+}
+
 // aliases returns the flag's aliases and hidden aliases. When deprecated is
 // true, it adds the deprecated aliases.
 func (g *Flag) aliases(deprecated bool) []string {
@@ -1659,7 +1745,7 @@ func (g *Flag) isBool() bool {
 // as `no-psqlrc`, gets no negated form.
 func (g *Flag) negations(prefixes []string) []string {
 	switch {
-	case g.NoNegate, len(prefixes) == 0 && !g.Negatable, !g.isBool():
+	case g.NoNegate, g.ShortOnly, len(prefixes) == 0 && !g.Negatable, !g.isBool():
 		return nil
 	case len(prefixes) == 0:
 		prefixes = []string{DefaultNegatePrefix}
@@ -1675,6 +1761,9 @@ func (g *Flag) negations(prefixes []string) []string {
 // compNames returns the flag's long names, or its short names, that
 // completion offers, without the leading dashes.
 func (g *Flag) compNames(short bool) []string {
+	if g.ShortOnly && !short {
+		return nil
+	}
 	var v []string
 	for _, s := range prepend(g.aliases(false), g.Name, g.Short) {
 		if s != "" && utf8.RuneCountInString(s) == 1 == short && !slices.Contains(v, s) {
@@ -1951,6 +2040,8 @@ func buildFlagOpts(parent, value reflect.Value, tags []string) ([]Option, error)
 			opts = append(opts, Local())
 		case "plus":
 			opts = append(opts, AllowPlus())
+		case "shortonly":
+			opts = append(opts, ShortOnly())
 		case "negatable":
 			negatable := true
 			if val != "" {
@@ -2032,12 +2123,6 @@ func setField(value reflect.Value, name string) (*bool, error) {
 // newCommandError creates a command error.
 func newCommandError(name string, err error) error {
 	return fmt.Errorf("command %s: %w", name, err)
-}
-
-// newFlagError creates a flag error. name is the flag as the command line
-// gave it, such as --d or -d.
-func newFlagError(name string, err error) error {
-	return fmt.Errorf("%s: %w", name, err)
 }
 
 // SplitBy splits a string by cut, skipping runes escaped with `\`.

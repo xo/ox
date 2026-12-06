@@ -1012,6 +1012,9 @@ const (
 	ErrUnknownKey Error = "unknown key"
 	// ErrMissingArgument is the missing argument error.
 	ErrMissingArgument Error = "missing argument"
+	// ErrUnexpectedArgument is the error of a long flag that takes no value
+	// and gets one after `=`, as with `--verbose=1`. See [Getopt].
+	ErrUnexpectedArgument Error = "unexpected argument"
 	// ErrInvalidType is the invalid type error.
 	ErrInvalidType Error = "invalid type"
 	// ErrInvalidSize is the invalid size error.
@@ -1104,6 +1107,70 @@ func (err *SuggestionError) Unwrap() error {
 // ErrorDetails returns error details. Used by [DefaultErrorHandler].
 func (err *SuggestionError) ErrorDetails() string {
 	return fmt.Sprintf(text.SuggestionErrorDetails, err.Command.Name)
+}
+
+// FlagError is an error of a flag on the command line. The parse returns it,
+// and passes it to [Context.Continue]. A program reads its fields with
+// [errors.As], so that it can write its own message, such as the messages of
+// GNU getopt. An error from the environment, a config file or a positional
+// argument is not a FlagError.
+type FlagError struct {
+	// Kind is the kind of the fault: [ErrUnknownFlag], [ErrMissingArgument],
+	// [ErrAmbiguousFlag], [ErrInvalidValue] or [ErrUnexpectedArgument]. It is
+	// [ErrInvalidValue] for any other error of a value, such as an error of
+	// a hook func. It is empty for [ErrExit], which a value of
+	// [HelpValue] gives.
+	Kind Error
+	// Arg is the flag as the command line wrote it, such as -z, +o, --foo or
+	// --co, without a value.
+	Arg string
+	// Flag is the flag, or nil for an unknown or an ambiguous flag.
+	Flag *Flag
+	// Value is the value that the command line gave, for [ErrInvalidValue]
+	// and [ErrUnexpectedArgument].
+	Value string
+	// Matches are the long names that an ambiguous prefix matches, such as
+	// --color and --context, in the order in which the command defines its
+	// flags, then those of each parent.
+	Matches []string
+	// Err is the error under the flag, as the text of the error writes it.
+	// It wraps Kind, and it can wrap a cause, such as an error of strconv.
+	Err error
+}
+
+// newFlagError creates a flag error. arg is the flag as the command line gave
+// it, such as --d or -d. g is the flag, or nil.
+func newFlagError(arg string, g *Flag, value string, err error) *FlagError {
+	fe := &FlagError{Arg: arg, Flag: g, Value: value, Err: err}
+	for _, kind := range []Error{ErrUnexpectedArgument, ErrAmbiguousFlag, ErrMissingArgument, ErrUnknownFlag, ErrInvalidValue} {
+		if errors.Is(err, kind) {
+			fe.Kind = kind
+			break
+		}
+	}
+	if fe.Kind == "" && !errors.Is(err, ErrExit) {
+		fe.Kind = ErrInvalidValue
+	}
+	switch fe.Kind {
+	case ErrInvalidValue, ErrUnexpectedArgument:
+	default:
+		fe.Value = ""
+	}
+	return fe
+}
+
+// Error satisfies the [error] interface.
+func (err *FlagError) Error() string {
+	return err.Arg + ": " + err.Err.Error()
+}
+
+// Unwrap returns the kind and the error under the flag, so that
+// [errors.Is] finds the kind, and [errors.As] finds the cause.
+func (err *FlagError) Unwrap() []error {
+	if err.Kind == "" {
+		return []error{err.Err}
+	}
+	return []error{err.Kind, err.Err}
 }
 
 // Wrap wraps a line of text to the specified width, adding a prefix of empty

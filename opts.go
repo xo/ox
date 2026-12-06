@@ -572,7 +572,7 @@ func groupCommandOption(name string, rule Rule, names []string) CommandOption {
 			for i, s := range names {
 				g := cmd.Flag(s, true, false)
 				if g == nil {
-					return fmt.Errorf("%s: %w", name, newFlagError("--"+s, ErrUnknownFlag))
+					return fmt.Errorf("%s: --%s: %w", name, s, ErrUnknownFlag)
 				}
 				grp.Names[i] = g.Name
 			}
@@ -726,6 +726,24 @@ func CompFunc(f func(ctx *Context, toComplete string) ([]Completion, CompDirecti
 	}
 }
 
+// ShortOnly is a [Flag] option to take a flag only by its short name, as
+// `ls -1` and `cut -d` take theirs. The name stays the key of its value in
+// [Context.Vars], the environment, a config file and a bind. The command line
+// refuses the name, such as `--one`, with [ErrUnknownFlag], and a prefix of
+// [Abbrev] does not match it. Help, completion and the docs of metadoc write
+// only the short name, such as `-1` or `-d DELIM`. The flag must have a short
+// name, and it cannot have an alias, a negated form or a value of
+// [HelpValue], because each one is a long name.
+func ShortOnly() FlagOption {
+	return option{
+		name: "ShortOnly",
+		flag: func(g *Flag) error {
+			g.ShortOnly = true
+			return nil
+		},
+	}
+}
+
 // Short is a [Flag] option to add a flag's short (single character) alias.
 func Short(short string) FlagOption {
 	return option{
@@ -874,6 +892,33 @@ func PlusWords() CommandOption {
 		name: "PlusWords",
 		cmd: func(cmd *Command) error {
 			cmd.PlusWords = true
+			return nil
+		},
+	}
+}
+
+// Getopt is a [Command] option that reads flags as GNU getopt_long does. A
+// long flag that takes no value, such as a bool flag, refuses a value after
+// `=`, so `--verbose=1` fails with a [FlagError] of the kind
+// [ErrUnexpectedArgument]. A flag with [OptionalValue] keeps `--name=value`,
+// and a negated form, such as `--no-verbose`, works as before.
+//
+// A short flag never reads `=` as a separator. A short flag that takes a
+// value takes the rest of the word, so `-d=` gives `=`, and `-n5` gives 5. A
+// short flag that takes no value reads an `=` after it as the next letter, so
+// `-l=` fails with [ErrUnknownFlag]. A short flag with [OptionalValue] takes
+// the rest of the word as its value, as in `-cWHEN`, and takes no value when
+// it ends the word, so `-c WHEN` leaves `WHEN` an operand.
+//
+// A command reads its flags so when it or a parent has Getopt, so a sub
+// command inherits it. Getopt does not turn on [Abbrev] or [StopAtArg]. A
+// command with Getopt and [LetterClusters] fails with [ErrInvalidValue],
+// because the two read the value of a short flag in different ways.
+func Getopt() CommandOption {
+	return option{
+		name: "Getopt",
+		cmd: func(cmd *Command) error {
+			cmd.Getopt = true
 			return nil
 		},
 	}

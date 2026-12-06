@@ -266,6 +266,9 @@ Specific design considerations of the `ox` package:
   wrapper command such as `app exec cmd --its-own-flag`
 - `ox.Abbrev` takes a unique prefix of a long flag, such as `--verb` for
   `--verbose`, as GNU `getopt_long` does
+- `ox.Getopt` reads flags as GNU `getopt_long` does, `ox.ShortOnly` takes a
+  flag only by its short name, as `ls -1` takes it, and an `ox.FlagError`
+  holds the kind, the flag and the value of each error of a flag
 - `ox.NegateBools` gives each bool flag a negated form, such as `--no-debug`,
   and help writes the flag as `--[no-]debug`
 - Support for `builtin` types:
