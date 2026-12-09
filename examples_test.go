@@ -1429,9 +1429,9 @@ func ExampleEnvPrefix() {
 	_ = os.Setenv("APP_LOG_LEVEL", "debug")
 	_ = os.Setenv("API_TOKEN", "secret")
 	_ = os.Setenv("APP_HOME", "/from/env")
-	defer func() { _ = os.Unsetenv("APP_LOG_LEVEL") }()
-	defer func() { _ = os.Unsetenv("API_TOKEN") }()
-	defer func() { _ = os.Unsetenv("APP_HOME") }()
+	defer os.Unsetenv("APP_LOG_LEVEL")
+	defer os.Unsetenv("API_TOKEN")
+	defer os.Unsetenv("APP_HOME")
 	ox.Run(
 		ox.Usage("app", "an app"),
 		ox.EnvPrefix("APP"),
@@ -1572,7 +1572,7 @@ func Example_sources() {
 // default is a $ that does not start a variable.
 func Example_defaultVariables() {
 	_ = os.Setenv("APP_DIR", "/srv/app")
-	defer func() { _ = os.Unsetenv("APP_DIR") }()
+	defer os.Unsetenv("APP_DIR")
 	ox.Run(
 		ox.Usage("app", "an app"),
 		ox.Flags().
@@ -1615,7 +1615,7 @@ func ExampleRequired() {
 	fmt.Println(errors.Is(err, ox.ErrRequiredFlag), err)
 	fmt.Println(run("--target", "prod"))
 	_ = os.Setenv("DEPLOY_TARGET", "staging")
-	defer func() { _ = os.Unsetenv("DEPLOY_TARGET") }()
+	defer os.Unsetenv("DEPLOY_TARGET")
 	fmt.Println(run())
 	fmt.Println(run("--help"))
 	// Output:
