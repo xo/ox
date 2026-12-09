@@ -136,6 +136,29 @@ var (
 	// in the docs.
 	DocAllowed = `(allowed: %s)`
 
+	// GetoptUnknownShort is the message of GNU getopt for an unknown short
+	// flag, with its letter. See [ox.FlagError.Getopt].
+	GetoptUnknownShort = `invalid option -- '%s'`
+	// GetoptUnknownLong is the message of GNU getopt for an unknown long
+	// flag, with the word as the command line wrote it.
+	GetoptUnknownLong = `unrecognized option '%s'`
+	// GetoptMissingShort is the message of GNU getopt for a short flag with
+	// no value, with its letter.
+	GetoptMissingShort = `option requires an argument -- '%s'`
+	// GetoptMissingLong is the message of GNU getopt for a long flag with no
+	// value, with its long name.
+	GetoptMissingLong = `option '%s' requires an argument`
+	// GetoptUnexpected is the message of GNU getopt for a long flag that
+	// takes no value and got one, with its long name.
+	GetoptUnexpected = `option '%s' doesn't allow an argument`
+	// GetoptAmbiguous is the message of GNU getopt for an ambiguous prefix,
+	// with the word as the command line wrote it. [GetoptPossibility]
+	// follows it for each long name that the prefix matches.
+	GetoptAmbiguous = `option '%s' is ambiguous; possibilities:`
+	// GetoptPossibility is a long name that an ambiguous prefix matches, in
+	// the message of [GetoptAmbiguous].
+	GetoptPossibility = ` '%s'`
+
 	// Footer is the default footer for commands with sub commands.
 	Footer = `Use "%s [command] --help" for more information about a command.`
 )

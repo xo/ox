@@ -409,6 +409,9 @@ type Context struct {
 	// noValue is true while the parse sets a flag with [OptionalAtEnd] that
 	// is the last word without a value.
 	noValue bool
+	// sole is true while the parse reads a flag with [SoleArg] that is the
+	// only word of the command line.
+	sole bool
 }
 
 // NewContext creates a new run context.
@@ -1124,6 +1127,9 @@ type FlagError struct {
 	// Arg is the flag as the command line wrote it, such as -z, +o, --foo or
 	// --co, without a value.
 	Arg string
+	// Word is the word of the command line that holds the flag, such as
+	// --foo=x or -lz.
+	Word string
 	// Flag is the flag, or nil for an unknown or an ambiguous flag.
 	Flag *Flag
 	// Value is the value that the command line gave, for [ErrInvalidValue]
@@ -1138,10 +1144,10 @@ type FlagError struct {
 	Err error
 }
 
-// newFlagError creates a flag error. arg is the flag as the command line gave
-// it, such as --d or -d. g is the flag, or nil.
-func newFlagError(arg string, g *Flag, value string, err error) *FlagError {
-	fe := &FlagError{Arg: arg, Flag: g, Value: value, Err: err}
+// newFlagError creates a flag error. word is the word of the command line,
+// and arg is the flag in it, such as --d or -d. g is the flag, or nil.
+func newFlagError(word, arg string, g *Flag, value string, err error) *FlagError {
+	fe := &FlagError{Arg: arg, Word: word, Flag: g, Value: value, Err: err}
 	for _, kind := range []Error{ErrUnexpectedArgument, ErrAmbiguousFlag, ErrMissingArgument, ErrUnknownFlag, ErrInvalidValue} {
 		if errors.Is(err, kind) {
 			fe.Kind = kind
@@ -1162,6 +1168,38 @@ func newFlagError(arg string, g *Flag, value string, err error) *FlagError {
 // Error satisfies the [error] interface.
 func (err *FlagError) Error() string {
 	return err.Arg + ": " + err.Err.Error()
+}
+
+// Getopt returns the message of GNU getopt for the error, without the name of
+// the program, such as `invalid option -- 'z'` or `option '--co' is
+// ambiguous; possibilities: '--color' '--context'`. The texts are the
+// variables of package text that start with Getopt. A message names a short
+// flag by its letter, an unknown or an ambiguous long flag by the word as the
+// command line wrote it, and any other long flag by its name. It returns
+// false for a kind that has no message of getopt, such as [ErrInvalidValue],
+// because each GNU program writes its own message for a bad value.
+func (err *FlagError) Getopt() (string, bool) {
+	long := strings.HasPrefix(err.Arg, "--")
+	switch {
+	case err.Kind == ErrUnknownFlag && long:
+		return fmt.Sprintf(text.GetoptUnknownLong, err.Word), true
+	case err.Kind == ErrUnknownFlag:
+		return fmt.Sprintf(text.GetoptUnknownShort, err.Arg[1:]), true
+	case err.Kind == ErrMissingArgument && long && err.Flag != nil:
+		return fmt.Sprintf(text.GetoptMissingLong, "--"+err.Flag.Name), true
+	case err.Kind == ErrMissingArgument:
+		return fmt.Sprintf(text.GetoptMissingShort, err.Arg[1:]), true
+	case err.Kind == ErrUnexpectedArgument && err.Flag != nil:
+		return fmt.Sprintf(text.GetoptUnexpected, "--"+err.Flag.Name), true
+	case err.Kind == ErrAmbiguousFlag:
+		var sb strings.Builder
+		_, _ = fmt.Fprintf(&sb, text.GetoptAmbiguous, err.Word)
+		for _, s := range err.Matches {
+			_, _ = fmt.Fprintf(&sb, text.GetoptPossibility, s)
+		}
+		return sb.String(), true
+	}
+	return "", false
 }
 
 // Unwrap returns the kind and the error under the flag, so that

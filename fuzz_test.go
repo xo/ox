@@ -12,8 +12,8 @@ import (
 // tree uses most features of the parse: short and long flags, a count, a
 // slice, a map, an optional value with a func, allowed values, a local flag,
 // plus forms, prefixes, negated bools, a sub command with bash's command
-// line, a sub command with GNU getopt_long's command line and flags with a
-// short name only, sub commands with aliases, typed and variadic arguments, a stop at
+// line, a sub command with GNU getopt_long's command line, number words, a
+// flag taken only as the sole word and flags with a short name only, sub commands with aliases, typed and variadic arguments, a stop at
 // the first argument, and help, version and completion.
 func fuzzOpts() []Option {
 	return []Option{
@@ -60,11 +60,18 @@ func fuzzOpts() []Option {
 		Sub(
 			Usage("cut", "a command with GNU getopt_long's command line"),
 			Getopt(),
+			NumberWords(func(i int, word string) ([]string, bool) {
+				if i != 1 {
+					return nil, false
+				}
+				return []string{"-f", word[1:]}, true
+			}),
 			Flags().
 				String("delimiter", "the delimiter", Short("d"), ShortOnly()).
 				Bool("one", "one per line", Short("1"), ShortOnly()).
 				String("color", "color the output", Short("c"), OptionalValue("WHEN")).
-				Int("fields", "the fields", Short("f")),
+				Int("fields", "the fields", Short("f")).
+				Hook("usage", "write the usage", func(*Context) {}, Short("u"), SoleArg()),
 			Exec(func(context.Context, []string) {}),
 		),
 		Sub(
@@ -140,6 +147,12 @@ func FuzzCommandLine(f *testing.F) {
 		"cut\n--verbose=1",
 		"cut\n-1=",
 		"__complete\ncut\n-",
+		"cut\n-5",
+		"cut\n+3\n-5",
+		"cut\n--usage",
+		"cut\n--usage\nx",
+		"cut\n-u1",
+		"cut\n--usa",
 	} {
 		f.Add(s)
 	}

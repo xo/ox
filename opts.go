@@ -744,6 +744,29 @@ func ShortOnly() FlagOption {
 	}
 }
 
+// SoleArg is a [Flag] option to take a flag only when it is the only word of
+// the command line after the names of the sub commands, as GNU `true` and `[`
+// take `--help` and `--version`. The word must be the exact long name, such
+// as `--help`, or the short name alone, such as `-h`. In any other place, the
+// word is a positional argument, so `true --help x` runs the command with the
+// args `--help` and `x`. A prefix of [Abbrev], a value after `=` and a
+// cluster of short flags never take the flag, so `--he`, `--help=x` and
+// `-vh` fail with [ErrUnknownFlag]. The flag cannot have a negated
+// form. Pass SoleArg to [Help] to give the help flag of Help the rule. The
+// struct tag option is `solearg`.
+func SoleArg() CommandFlagOption {
+	return option{
+		name: "SoleArg",
+		flag: func(g *Flag) error {
+			g.SoleArg = true
+			return nil
+		},
+		help: func(*CommandHelp) error {
+			return nil
+		},
+	}
+}
+
 // Short is a [Flag] option to add a flag's short (single character) alias.
 func Short(short string) FlagOption {
 	return option{
@@ -892,6 +915,27 @@ func PlusWords() CommandOption {
 		name: "PlusWords",
 		cmd: func(cmd *Command) error {
 			cmd.PlusWords = true
+			return nil
+		},
+	}
+}
+
+// NumberWords is a [Command] option to rewrite the old numeric options of GNU
+// programs, such as `head -5` for `head -n 5`, `tail +3` and `nice -10`.
+// Before the parse reads a word that starts with `-` or `+` and a digit, it
+// calls f with the place of the word in the command line, from 0, and the
+// word. When f returns true, the parse reads the words that f returns in
+// place of the word, and does not pass them to f. When f returns false, the
+// parse reads the word as before. So f can take a word only as the first
+// word, as GNU head does. The parse calls f only for a word that it reads
+// as a flag: not after `--`, not for the value of a flag, and not after the
+// first positional argument of a command with [StopAtArg]. A sub command
+// inherits f.
+func NumberWords(f func(i int, word string) ([]string, bool)) CommandOption {
+	return option{
+		name: "NumberWords",
+		cmd: func(cmd *Command) error {
+			cmd.NumberWords = f
 			return nil
 		},
 	}

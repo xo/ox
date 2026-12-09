@@ -842,9 +842,8 @@ each system (D39, item 17).
 
 ## GNU getopt_long for the applets of hail
 
-D58 decides the parts for B62 to B65, and they are built. The parts for B66
-to B68 are proposed, and they wait in the backlog, because `hail` handles
-them itself. The `hail` session asked on
+D58 decides the parts for B62 to B65, and D59 decides the parts for B66 to
+B68. Each part is built. The `hail` session asked on
 2026-12-06 which behaviors of GNU `getopt_long` `ox` supports, for its
 applets, such as `cp`, `head` and `ls`. Probes against `v0.8.0` found that
 `ox` already does these:
@@ -966,44 +965,63 @@ as GNU `getopt_long` does. A sub command inherits it, as with
 
 ### The old numeric options
 
-B66. `hail` rewrites these words itself, so this part waits. The command
-option `NumberWords(f)` will let the command do the rewrite:
+B66. D59 decides this part, and it is built. The command option
+`NumberWords(f)` lets the command rewrite the old numeric options:
 
 ```go
-// planned
 func NumberWords(f func(i int, word string) ([]string, bool)) CommandOption
 ```
 
-Before the parse reads a word that starts with `-` or `+` and a digit, and
-that comes before `--`, it calls `f` with the place of the word in the
-command line and the word. When `f` returns true, the parse reads the words
-that `f` returns in place of the word. So `head` maps `-5` to `-n 5`, and
-`tail` maps `+3` to `-n +3`. The place lets `f` take the word only as the
-first word, as GNU `head` does.
+1. Before the parse reads a word that starts with `-` or `+` and a digit,
+   it calls `f` with the place of the word in the command line, from 0, and
+   the word. When `f` returns true, the parse reads the words that `f`
+   returns in place of the word. So `head` maps `-5` to `-n 5`, and `tail`
+   maps `+3` to `-n +3`. The place lets `f` take the word only as the first
+   word, as GNU `head` does.
+2. The parse does not pass the words that `f` returns to `f` again. A flag
+   can take one of them as its value, and the place of each later word stays
+   its place in the command line.
+3. The parse calls `f` only for a word that it reads as a flag: not after
+   `--`, not for the value of a flag, and not after the first positional
+   argument of a command with `StopAtArg()`.
+4. A sub command inherits `f`.
 
 ### The texts of GNU getopt
 
-B67. `hail` writes these texts itself from the kinds of B63, so this part
-waits. The method `FlagError.Getopt` will return the text of GNU, without
-the name of the program:
+B67. D59 decides this part, and it is built. The method `FlagError.Getopt`
+returns the text of GNU, without the name of the program. GNU `ls` 9.12
+wrote each text of the table on 2026-12-09:
 
-| Kind | Text |
-| --- | --- |
-| `ErrUnknownFlag`, short | `invalid option -- 'z'` |
-| `ErrUnknownFlag`, long | `unrecognized option '--foo'` |
-| `ErrMissingArgument`, short | `option requires an argument -- 'n'` |
-| `ErrMissingArgument`, long | `option '--lines' requires an argument` |
-| `ErrUnexpectedArgument` | `option '--context' doesn't allow an argument` |
-| `ErrAmbiguousFlag` | `option '--co' is ambiguous; possibilities: '--color' '--context'` |
+| Kind | Text | Names the flag by |
+| --- | --- | --- |
+| `ErrUnknownFlag`, short | `invalid option -- 'z'` | its letter |
+| `ErrUnknownFlag`, long | `unrecognized option '--foo=x'` | the word as written |
+| `ErrMissingArgument`, short | `option requires an argument -- 'n'` | its letter |
+| `ErrMissingArgument`, long | `option '--lines' requires an argument` | its long name, also for a prefix |
+| `ErrUnexpectedArgument` | `option '--context' doesn't allow an argument` | its long name, also for a prefix |
+| `ErrAmbiguousFlag` | `option '--co=x' is ambiguous; possibilities: '--color' '--context'` | the word as written |
 
-Each text is a variable in `text/text.go`, as rule 3 of `AGENTS.md` asks.
-`Getopt` returns false for `ErrInvalidValue`, because each GNU program
-writes its own text for a bad value.
+1. The new field `FlagError.Word` holds the word as the command line wrote
+   it, with its value, such as `--foo=x` or `-lz`, because GNU writes it for
+   an unknown or an ambiguous long flag.
+2. Each text is a variable in `text/text.go` that starts with `Getopt`, as
+   rule 3 of `AGENTS.md` asks.
+3. `Getopt` returns false for `ErrInvalidValue`, because each GNU program
+   writes its own text for a bad value.
 
 ### A flag only as the sole argument
 
-B68. `hail` handles this itself, so this part waits. The flag option
-`SoleArg()` will take a flag only when it is the only word of the command
-line. In any other place, the word is a positional argument. So `true` and
-`[` define their help and version flags with `Special("hook:help")` or
-`Special("hook:version")` and `SoleArg()`.
+B68. D59 decides this part, and it is built. The flag option `SoleArg()`
+takes a flag only when it is the only word of the command line, after the
+names of the sub commands.
+
+1. The word must be the exact long name, such as `--help`, or the short
+   name alone, such as `-h`. In any other place, the word is a positional
+   argument, so `true --help x` runs with the args `--help` and `x`.
+2. A prefix of `Abbrev()`, a value after `=` and a cluster of short flags
+   never take the flag. Each one fails with `ErrUnknownFlag`.
+3. `Help(SoleArg())` gives the help flag of `Help` the rule. A version flag
+   takes it with `Special("hook:version")` and `SoleArg()`, beside
+   `Version()`. The tag option is `solearg`.
+4. The flag cannot have a negated form, because a negated form is not the
+   flag alone.

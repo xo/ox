@@ -48,10 +48,41 @@ func parse(ctx *Context, cmd *Command, args []string) (*Command, []string, bool,
 	var s string
 	var n int
 	var err error
-	// short is true after the first short flag or plus form
-	var short bool
+	// short is true after the first short flag or plus form, and flag is
+	// true after the first flag
+	var short, flag bool
+	// orig is the number of words at the end of args that come from the
+	// command line, and not from NumberWords. A flag can take some of them
+	// as its value.
+	total, orig := len(args), len(args)
+	defer func() {
+		ctx.sole = false
+	}()
 	for len(args) != 0 {
-		switch s, n, args = args[0], len(args[0]), args[1:]; {
+		orig = min(orig, len(args))
+		i, number := total-orig, len(args) == orig
+		s, n, args = args[0], len(args[0]), args[1:]
+		if number {
+			orig--
+		}
+		// an old numeric option, such as the -5 of head -5
+		if f := cmd.numberWords(); number && f != nil && n > 1 && (s[0] == '-' || s[0] == '+') && '0' <= s[1] && s[1] <= '9' {
+			if words, ok := f(i, s); ok {
+				args = append(slices.Clone(words), args...)
+				continue
+			}
+		}
+		// a flag with SoleArg is a flag only as the only word
+		var operand bool
+		if g := cmd.soleFlag(s); g != nil {
+			if operand = flag || len(v) != 0 || len(args) != 0; !operand {
+				ctx.sole = true
+			}
+		}
+		if n > 1 && (s[0] == '-' || s[0] == '+') && s != "--" && !operand {
+			flag = true
+		}
+		switch {
 		case s == "+" && cmd.plusWords():
 			// a lone + is skipped, as bash skips it (D53)
 		case n > 1 && s[0] == '+' && (cmd.plusWords() || cmd.plusFlag(s[1:]) != nil):
@@ -62,7 +93,7 @@ func parse(ctx *Context, cmd *Command, args []string) (*Command, []string, bool,
 					return nil, nil, false, err
 				}
 			}
-		case n == 0, n == 1, s[0] != '-':
+		case n == 0, n == 1, s[0] != '-', operand:
 			// lookup sub command
 			var c *Command
 			if len(v) == 0 {
@@ -94,6 +125,7 @@ func parse(ctx *Context, cmd *Command, args []string) (*Command, []string, bool,
 				}
 			}
 		}
+		ctx.sole = false
 	}
 	return cmd, v, false, nil
 }
@@ -108,9 +140,9 @@ func bashLong(cmd *Command, s string, short bool) error {
 	name, value, eq := strings.Cut(s, "=")
 	switch {
 	case short:
-		return newFlagError(name, nil, "", fmt.Errorf("%w: a long flag comes before the short flags", ErrUnknownFlag))
+		return newFlagError(s, name, nil, "", fmt.Errorf("%w: a long flag comes before the short flags", ErrUnknownFlag))
 	case eq:
-		return newFlagError(name, nil, value, fmt.Errorf("%w: a long flag takes its value from the next word, and not after =", ErrInvalidValue))
+		return newFlagError(s, name, nil, value, fmt.Errorf("%w: a long flag takes its value from the next word, and not after =", ErrInvalidValue))
 	}
 	return nil
 }
@@ -123,8 +155,12 @@ func bashLong(cmd *Command, s string, short bool) error {
 func ParseFlagLong(ctx *Context, cmd *Command, s string, args []string) ([]string, error) {
 	arg, value, ok := strings.Cut(strings.TrimPrefix(s, "--"), "=")
 	g, neg, err := cmd.longFlag(arg)
+	if err == nil && g.SoleArg && !ctx.sole {
+		// a flag with SoleArg is taken only as the only word
+		g, err = nil, ErrUnknownFlag
+	}
 	if err != nil {
-		fe := newFlagError("--"+arg, nil, "", err)
+		fe := newFlagError(s, "--"+arg, nil, "", err)
 		if ae := (*ambiguousError)(nil); errors.As(err, &ae) {
 			fe.Matches = ae.names
 		}
@@ -136,28 +172,28 @@ func ParseFlagLong(ctx *Context, cmd *Command, s string, args []string) ([]strin
 	warnDeprecated(ctx, g, "--", arg)
 	switch {
 	case neg && ok: // --no-arg=v
-		return args, newFlagError("--"+arg, g, value, fmt.Errorf("%w: the negated form of --%s takes no value", ErrInvalidValue, g.Name))
+		return args, newFlagError(s, "--"+arg, g, value, fmt.Errorf("%w: the negated form of --%s takes no value", ErrInvalidValue, g.Name))
 	case neg: // --no-arg
 		value = "false"
 	case ok && g.NoArg && !g.Optional && cmd.getopt(): // --arg=v, as getopt_long refuses it
-		return args, newFlagError("--"+arg, g, value, ErrUnexpectedArgument)
+		return args, newFlagError(s, "--"+arg, g, value, ErrUnexpectedArgument)
 	case ok: // --arg=v
 	case g.NoArg: // --arg
 		if value, err = noArgValue(ctx, g); err != nil {
-			return args, newFlagError("--"+arg, g, "", err)
+			return args, newFlagError(s, "--"+arg, g, "", err)
 		}
 	case len(args) != 0: // --arg v
 		value, args = args[0], args[1:]
 	case g.OptionalAtEnd: // --arg at the end
 		if err := setNoValue(ctx, g); err != nil {
-			return args, newFlagError("--"+arg, g, "", err)
+			return args, newFlagError(s, "--"+arg, g, "", err)
 		}
 		return args, nil
 	default: // missing argument to --arg
-		return nil, newFlagError("--"+arg, g, "", ErrMissingArgument)
+		return nil, newFlagError(s, "--"+arg, g, "", ErrMissingArgument)
 	}
 	if err := ctx.Vars.Set(ctx, g, value, true); err != nil {
-		return args, newFlagError("--"+arg, g, value, err)
+		return args, newFlagError(s, "--"+arg, g, value, err)
 	}
 	return args, nil
 }
@@ -215,11 +251,13 @@ func parseLetters(ctx *Context, cmd *Command, s string, args []string) ([]string
 	for v := []rune(s[1:]); len(v) != 0; v = v[1:] {
 		arg := string(v[0])
 		g, n := cmd.Flag(arg, true, true), len(v[1:])
-		if plus && g != nil && !g.AllowPlus {
+		// a plus form needs AllowPlus, and a flag with SoleArg is taken
+		// only as the only word
+		if g != nil && (plus && !g.AllowPlus || g.SoleArg && !ctx.sole) {
 			g = nil
 		}
 		if g == nil {
-			fe := newFlagError(sign+arg, nil, "", ErrUnknownFlag)
+			fe := newFlagError(s, sign+arg, nil, "", ErrUnknownFlag)
 			if ctx.Continue(cmd, fe) {
 				return args, nil
 			}
@@ -229,11 +267,11 @@ func parseLetters(ctx *Context, cmd *Command, s string, args []string) ([]string
 		eq := !letters && !getopt && slices.Index(v, '=') == 1
 		switch {
 		case g.NoArg && eq && plus: // +a=v
-			return args, newFlagError(sign+arg, g, string(v[2:]), fmt.Errorf("%w: the plus form of -%s takes no value", ErrInvalidValue, arg))
+			return args, newFlagError(s, sign+arg, g, string(v[2:]), fmt.Errorf("%w: the plus form of -%s takes no value", ErrInvalidValue, arg))
 		case getopt && g.Optional && n != 0: // -av, with an optional value
 			value := string(v[1:])
 			if err := ctx.Vars.Set(ctx, g, value, true); err != nil {
-				return args, newFlagError(sign+arg, g, value, err)
+				return args, newFlagError(s, sign+arg, g, value, err)
 			}
 			return args, nil
 		case g.NoArg: // -a, -a=v, +a
@@ -246,24 +284,24 @@ func parseLetters(ctx *Context, cmd *Command, s string, args []string) ([]string
 				value = "false"
 			default:
 				if value, err = noArgValue(ctx, g); err != nil {
-					return args, newFlagError(sign+arg, g, "", err)
+					return args, newFlagError(s, sign+arg, g, "", err)
 				}
 			}
 			if err := ctx.Vars.Set(ctx, g, value, true); err != nil {
-				return args, newFlagError(sign+arg, g, value, err)
+				return args, newFlagError(s, sign+arg, g, value, err)
 			}
 		case letters && len(args) != 0: // -a v, with bash's letters
 			value := args[0]
 			args = args[1:]
 			if err := ctx.Vars.Set(ctx, g, value, true); err != nil {
-				return args, newFlagError(sign+arg, g, value, err)
+				return args, newFlagError(s, sign+arg, g, value, err)
 			}
 		case letters, n == 0 && len(args) == 0: // -a at the end
 			if !g.OptionalAtEnd {
-				return nil, newFlagError(sign+arg, g, "", ErrMissingArgument)
+				return nil, newFlagError(s, sign+arg, g, "", ErrMissingArgument)
 			}
 			if err := setNoValue(ctx, g); err != nil {
-				return args, newFlagError(sign+arg, g, "", err)
+				return args, newFlagError(s, sign+arg, g, "", err)
 			}
 			if !letters {
 				return args, nil
@@ -274,12 +312,12 @@ func parseLetters(ctx *Context, cmd *Command, s string, args []string) ([]string
 			}
 			value := string(v[1:])
 			if err := ctx.Vars.Set(ctx, g, value, true); err != nil {
-				return args, newFlagError(sign+arg, g, value, err)
+				return args, newFlagError(s, sign+arg, g, value, err)
 			}
 			return args, nil
 		default: // -a v
 			if err := ctx.Vars.Set(ctx, g, args[0], true); err != nil {
-				return args[1:], newFlagError(sign+arg, g, args[0], err)
+				return args[1:], newFlagError(s, sign+arg, g, args[0], err)
 			}
 			return args[1:], nil
 		}

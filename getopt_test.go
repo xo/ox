@@ -441,3 +441,250 @@ func TestGetoptSub(t *testing.T) {
 		})
 	}
 }
+
+func TestNumberWords(t *testing.T) {
+	// head takes -5 and -5c only as the first word, and nice takes -10 in
+	// any place
+	head := func(i int, word string) ([]string, bool) {
+		switch {
+		case i != 0 || word[0] != '-':
+			return nil, false
+		case strings.HasSuffix(word, "c"):
+			return []string{"--context", word[1 : len(word)-1]}, true
+		}
+		return []string{"-n", word[1:]}, true
+	}
+	tail := func(_ int, word string) ([]string, bool) {
+		return []string{"-n", word}, true
+	}
+	tests := []struct {
+		name string
+		args []string
+		f    func(int, string) ([]string, bool)
+		vars []string
+		rest []string
+		kind error
+	}{
+		{"first word", ss(`-5`), head, ss(`lines=5`), nil, nil},
+		{"first word with a suffix", ss(`-5c//a`), head, ss(`context=5`), ss(`a`), nil},
+		{"first word and a flag", ss(`-5//-v`), head, ss(`lines=5//verbose=true`), nil, nil},
+		{"not the first word", ss(`-v//-5`), head, nil, nil, ErrUnknownFlag},
+		{"a value", ss(`-n//-5`), head, ss(`lines=-5`), nil, nil},
+		{"a value in the word", ss(`-n-5`), head, ss(`lines=-5`), nil, nil},
+		{"after --", ss(`--//-5`), head, nil, ss(`-5`), nil},
+		{"plus", ss(`+3//a`), tail, ss(`lines=3`), ss(`a`), nil},
+		{"a later word", ss(`+3//-7`), tail, ss(`lines=-7`), nil, nil},
+		{"no func", ss(`-5`), nil, nil, nil, ErrUnknownFlag},
+		{"no func and a plus", ss(`+3`), nil, nil, ss(`+3`), nil},
+		{"a letter", ss(`-v`), tail, ss(`verbose=true`), nil, nil},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			opts := getoptOpts()
+			if test.f != nil {
+				opts = append(opts, NumberWords(test.f))
+			}
+			vars, rest, err := getoptRun(t, test.args, opts...)
+			switch {
+			case test.kind == nil && err != nil:
+				t.Fatalf("expected no error, got: %v", err)
+			case test.kind != nil && !errors.Is(err, test.kind):
+				t.Fatalf("expected error %v, got: %v", test.kind, err)
+			case test.kind != nil:
+				return
+			}
+			if !slices.Equal(vars, test.vars) {
+				t.Errorf("expected vars %q, got: %q", test.vars, vars)
+			}
+			if !slices.Equal(rest, test.rest) {
+				t.Errorf("expected args %q, got: %q", test.rest, rest)
+			}
+		})
+	}
+}
+
+func TestNumberWordsPlace(t *testing.T) {
+	// a word from the func that a flag takes as its value does not change
+	// the place of a later word
+	tests := []struct {
+		name  string
+		args  []string
+		words []string
+		calls []string
+	}{
+		{"the place of each word", ss(`-1//-v//-2//x//-3`), ss(`-l`), ss(`0 -1//2 -2//4 -3`)},
+		{"a flag takes a word from the func", ss(`-1//-v//-2`), ss(`-n//7`), ss(`0 -1//2 -2`)},
+		{"a flag takes the next word", ss(`-1//-2//-3`), ss(`-n`), ss(`0 -1//2 -3`)},
+		{"the words from the func are not passed to it", ss(`-1`), ss(`-l//-2`), ss(`0 -1`)},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			var calls []string
+			f := func(i int, word string) ([]string, bool) {
+				calls = append(calls, strconv.Itoa(i)+" "+word)
+				return test.words, true
+			}
+			// a parse can fail at the end, and the calls before it count
+			_, _, _ = getoptRun(t, test.args, getoptOpts(NumberWords(f))...)
+			if !slices.Equal(calls, test.calls) {
+				t.Errorf("expected calls %q, got: %q", test.calls, calls)
+			}
+		})
+	}
+}
+
+func TestNumberWordsSub(t *testing.T) {
+	f := func(_ int, word string) ([]string, bool) {
+		return []string{"--count", word[1:]}, true
+	}
+	var count int
+	err := RunError(context.Background(),
+		Usage("app", "an app"),
+		NumberWords(f),
+		Sub(
+			Usage("sub", "a sub"),
+			Flags().Int("count", "the count", Bind(&count)),
+			Exec(func() {}),
+		),
+		Args("sub", "-7"),
+	)
+	if err != nil || count != 7 {
+		t.Errorf("expected the sub command to inherit NumberWords, got: %d, %v", count, err)
+	}
+}
+
+func TestSoleArg(t *testing.T) {
+	tests := []struct {
+		name string
+		args []string
+		out  string
+		rest []string
+		kind error
+	}{
+		{"help", ss(`--help`), "help\n", nil, nil},
+		{"short help", ss(`-h`), "help\n", nil, nil},
+		{"version", ss(`--version`), "version\n", nil, nil},
+		{"help and an arg", ss(`--help//x`), "", ss(`--help//x`), nil},
+		{"an arg and help", ss(`x//--help`), "", ss(`x//--help`), nil},
+		{"two flags", ss(`--help//--version`), "", ss(`--help//--version`), nil},
+		{"a flag and help", ss(`-v//--help`), "", ss(`--help`), nil},
+		{"short help and a flag", ss(`-h//-v`), "", ss(`-h`), nil},
+		{"help with a value", ss(`--help=x`), "", nil, ErrUnknownFlag},
+		{"a prefix of help", ss(`--he`), "", nil, ErrUnknownFlag},
+		{"help in a cluster", ss(`-vh`), "", nil, ErrUnknownFlag},
+		{"after --", ss(`--//--help`), "", ss(`--help`), nil},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			var stdout bytes.Buffer
+			var rest []string
+			err := RunError(context.Background(),
+				Usage("true", "do nothing"),
+				Abbrev(),
+				Flags().
+					Hook("help", "write help", func(ctx *Context) error {
+						_, _ = ctx.Stdout.Write([]byte("help\n"))
+						return ErrExit
+					}, Short("h"), SoleArg()).
+					Hook("version", "write the version", func(ctx *Context) error {
+						_, _ = ctx.Stdout.Write([]byte("version\n"))
+						return ErrExit
+					}, SoleArg(), Short("V")).
+					Bool("verbose", "write more", Short("v")),
+				Exec(func(_ context.Context, v []string) { rest = v }),
+				Args(test.args...),
+				Pipe(nil, &stdout, &stdout),
+			)
+			switch {
+			case test.kind == nil && err != nil:
+				t.Fatalf("expected no error, got: %v", err)
+			case test.kind != nil && !errors.Is(err, test.kind):
+				t.Fatalf("expected error %v, got: %v", test.kind, err)
+			case test.kind != nil:
+				return
+			}
+			if s := stdout.String(); s != test.out {
+				t.Errorf("expected %q, got: %q", test.out, s)
+			}
+			if !slices.Equal(rest, test.rest) {
+				t.Errorf("expected args %q, got: %q", test.rest, rest)
+			}
+		})
+	}
+}
+
+func TestSoleArgHelp(t *testing.T) {
+	// Help passes SoleArg to its flag
+	for _, test := range []struct {
+		args []string
+		help bool
+	}{
+		{ss(`--help`), true},
+		{ss(`--help//x`), false},
+	} {
+		t.Run(strings.Join(test.args, " "), func(t *testing.T) {
+			var stdout bytes.Buffer
+			var ran bool
+			err := RunError(context.Background(),
+				Usage("true", "do nothing"),
+				Help(SoleArg()),
+				Exec(func() { ran = true }),
+				Args(test.args...),
+				Pipe(nil, &stdout, &stdout),
+			)
+			switch {
+			case err != nil:
+				t.Fatalf("expected no error, got: %v", err)
+			case test.help && (ran || !strings.Contains(stdout.String(), "Usage:")):
+				t.Errorf("expected help, got: %q", stdout.String())
+			case !test.help && !ran:
+				t.Errorf("expected the command to run")
+			}
+		})
+	}
+	args := struct {
+		Help bool `ox:"show help,solearg"`
+	}{}
+	err := RunError(context.Background(), Usage("app", "an app"), From(&args), Exec(func() {}), Args("--help", "x"))
+	if err != nil || args.Help {
+		t.Errorf("expected the tag option solearg, got: %t, %v", args.Help, err)
+	}
+	if _, err := NewFlag("x", "x", BoolT, Negatable(true), SoleArg()); !errors.Is(err, ErrInvalidValue) {
+		t.Errorf("expected ErrInvalidValue for a negated form, got: %v", err)
+	}
+}
+
+func TestFlagErrorGetopt(t *testing.T) {
+	tests := []struct {
+		name string
+		args []string
+		exp  string
+		ok   bool
+	}{
+		{"unknown short", ss(`-z`), "invalid option -- 'z'", true},
+		{"unknown short in a cluster", ss(`-vz`), "invalid option -- 'z'", true},
+		{"unknown long", ss(`--foo`), "unrecognized option '--foo'", true},
+		{"unknown long with a value", ss(`--foo=x`), "unrecognized option '--foo=x'", true},
+		{"missing short", ss(`-n`), "option requires an argument -- 'n'", true},
+		{"missing long", ss(`--lines`), "option '--lines' requires an argument", true},
+		{"missing long by a prefix", ss(`--lin`), "option '--lines' requires an argument", true},
+		{"unexpected", ss(`--verbose=1`), "option '--verbose' doesn't allow an argument", true},
+		{"unexpected by a prefix", ss(`--verb=1`), "option '--verbose' doesn't allow an argument", true},
+		{"ambiguous", ss(`--co`), "option '--co' is ambiguous; possibilities: '--color' '--context'", true},
+		{"ambiguous with a value", ss(`--co=x`), "option '--co=x' is ambiguous; possibilities: '--color' '--context'", true},
+		{"invalid value", ss(`-n//x`), "", false},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			_, _, err := getoptRun(t, test.args, getoptOpts(Getopt(), Abbrev())...)
+			var fe *FlagError
+			if !errors.As(err, &fe) {
+				t.Fatalf("expected a *FlagError, got: %v", err)
+			}
+			s, ok := fe.Getopt()
+			if s != test.exp || ok != test.ok {
+				t.Errorf("expected %q %t, got: %q %t", test.exp, test.ok, s, ok)
+			}
+		})
+	}
+}

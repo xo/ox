@@ -916,6 +916,53 @@ func ExampleGetopt() {
 	// ls: option '--co' is ambiguous; possibilities: '--color' '--context'
 }
 
+// ExampleNumberWords reads the old numeric options of GNU programs, takes a
+// flag only as the sole word, and writes the messages of GNU getopt.
+func ExampleNumberWords() {
+	run := func(args ...string) {
+		var lines int
+		err := ox.RunError(
+			context.Background(),
+			ox.Usage("app", "write the first lines"),
+			ox.Getopt(),
+			ox.NumberWords(func(i int, word string) ([]string, bool) {
+				// take -5 only as the first word, as GNU head does
+				if i != 0 || word[0] != '-' {
+					return nil, false
+				}
+				return []string{"-n", word[1:]}, true
+			}),
+			ox.Flags().
+				Int("lines", "write the first NUM lines", ox.Short("n"), ox.Spec("NUM"), ox.Default(10), ox.Bind(&lines)).
+				Hook("version", "write the version", func(*ox.Context) error {
+					fmt.Println("app 1.2.3")
+					return ox.ErrExit
+				}, ox.SoleArg()),
+			ox.Exec(func(_ context.Context, args []string) {
+				fmt.Println("lines", lines, "files", args)
+			}),
+			ox.Args(args...),
+		)
+		var fe *ox.FlagError
+		if errors.As(err, &fe) {
+			if s, ok := fe.Getopt(); ok {
+				fmt.Println("app:", s)
+			}
+		}
+	}
+	run("-5", "a.txt")
+	run("a.txt", "-5")
+	run("--version")
+	run("--version", "a.txt")
+	run("-n")
+	// Output:
+	// lines 5 files [a.txt]
+	// app: invalid option -- '5'
+	// app 1.2.3
+	// lines 10 files [--version a.txt]
+	// app: option requires an argument -- 'n'
+}
+
 // ExampleFlagSet_Slice reads a flag more than one time, or a list split by a
 // comma.
 func ExampleFlagSet_Slice() {

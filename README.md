@@ -268,7 +268,11 @@ Specific design considerations of the `ox` package:
   `--verbose`, as GNU `getopt_long` does
 - `ox.Getopt` reads flags as GNU `getopt_long` does, `ox.ShortOnly` takes a
   flag only by its short name, as `ls -1` takes it, and an `ox.FlagError`
-  holds the kind, the flag and the value of each error of a flag
+  holds the kind, the flag and the value of each error of a flag, and
+  writes the message of GNU getopt for it
+- `ox.NumberWords` reads the old numeric options of GNU programs, such as
+  `head -5`, and `ox.SoleArg` takes a flag only as the only word, as GNU
+  `true` takes `--help`
 - `ox.NegateBools` gives each bool flag a negated form, such as `--no-debug`,
   and help writes the flag as `--[no-]debug`
 - Support for `builtin` types:

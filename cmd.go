@@ -90,6 +90,10 @@ type Command struct {
 	// Positional are the command's positional arguments, in order. See
 	// [Arg].
 	Positional []*Argument
+	// NumberWords rewrites a word of the command line that starts with `-`
+	// or `+` and a digit, such as the `-5` of `head -5`. A sub command
+	// inherits it. See [NumberWords].
+	NumberWords func(i int, word string) ([]string, bool)
 	// StopAtArg makes each argument after the first positional argument of
 	// the command a positional argument, even one that starts with `-`. See
 	// [StopAtArg].
@@ -606,7 +610,9 @@ func (cmd *Command) longFlag(name string) (*Flag, bool, error) {
 	var names []string
 	seen := make(map[string]bool)
 	for g := range cmd.WalkFlags(true, true) {
-		if g.ShortOnly {
+		// a flag with ShortOnly has no long name, and one with SoleArg needs
+		// its exact name
+		if g.ShortOnly || g.SoleArg {
 			continue
 		}
 		longs := prepend(g.aliases(true), g.Name)
@@ -764,6 +770,36 @@ func (cmd *Command) bashLongFlags() bool {
 		}
 	}
 	return false
+}
+
+// numberWords returns the func of [NumberWords] of the command, or of the
+// nearest parent that has one, or nil.
+func (cmd *Command) numberWords() func(int, string) ([]string, bool) {
+	for c := cmd; c != nil; c = c.Parent {
+		if c.NumberWords != nil {
+			return c.NumberWords
+		}
+	}
+	return nil
+}
+
+// soleFlag returns the flag with [Flag.SoleArg] that the word s names by its
+// exact long name, such as `--help`, or by its short name alone, such as
+// `-h`, or nil.
+func (cmd *Command) soleFlag(s string) *Flag {
+	var g *Flag
+	switch {
+	case strings.HasPrefix(s, "--") && !strings.Contains(s, "="):
+		if g = cmd.Flag(s[2:], true, false); g != nil && g.ShortOnly {
+			g = nil
+		}
+	case len(s) > 1 && s[0] == '-' && utf8.RuneCountInString(s[1:]) == 1:
+		g = cmd.Flag(s[1:], true, true)
+	}
+	if g != nil && g.SoleArg {
+		return g
+	}
+	return nil
 }
 
 // getopt returns true when the command, or a parent, has [Getopt].
@@ -1269,6 +1305,9 @@ type Flag struct {
 	// ShortOnly takes the flag only by its short name. The name is the key of
 	// its value. See [ShortOnly].
 	ShortOnly bool
+	// SoleArg takes the flag only when it is the only word of the command
+	// line. See [SoleArg].
+	SoleArg bool
 	// Split is a split separator, to split values for slices/arrays/maps.
 	Split string
 	// Layout is the Go layout of a [TimestampT], [DateTimeT], [DateT] or
@@ -1459,6 +1498,8 @@ func NewFlag(name, usage string, opts ...Option) (*Flag, error) {
 		return nil, fmt.Errorf("flag %s: ShortOnly: %w: an alias is a long name", g.Name, ErrInvalidValue)
 	case g.ShortOnly && len(g.HelpValues) != 0:
 		return nil, fmt.Errorf("flag %s: ShortOnly: %w: a help value is a long name", g.Name, ErrInvalidValue)
+	case g.SoleArg && g.Negatable:
+		return nil, fmt.Errorf("flag %s: SoleArg: %w: a negated form is not the flag alone", g.Name, ErrInvalidValue)
 	case g.ShortOnly && g.Negatable:
 		return nil, fmt.Errorf("flag %s: ShortOnly: %w: a negated form is a long name", g.Name, ErrInvalidValue)
 	}
@@ -1745,7 +1786,7 @@ func (g *Flag) isBool() bool {
 // as `no-psqlrc`, gets no negated form.
 func (g *Flag) negations(prefixes []string) []string {
 	switch {
-	case g.NoNegate, g.ShortOnly, len(prefixes) == 0 && !g.Negatable, !g.isBool():
+	case g.NoNegate, g.ShortOnly, g.SoleArg, len(prefixes) == 0 && !g.Negatable, !g.isBool():
 		return nil
 	case len(prefixes) == 0:
 		prefixes = []string{DefaultNegatePrefix}
@@ -2042,6 +2083,8 @@ func buildFlagOpts(parent, value reflect.Value, tags []string) ([]Option, error)
 			opts = append(opts, AllowPlus())
 		case "shortonly":
 			opts = append(opts, ShortOnly())
+		case "solearg":
+			opts = append(opts, SoleArg())
 		case "negatable":
 			negatable := true
 			if val != "" {

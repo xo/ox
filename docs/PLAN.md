@@ -64,6 +64,7 @@ reader can find a decision by its number.
 | [D56](#d56-ox-builds-with-tinygo-0450-and-ci-tests-0440-and-0450-decided) | ox builds with TinyGo 0.45.0, and CI tests 0.44.0 and 0.45.0 | Decided |
 | [D57](#d57-a-placeholder-version-gives-way-to-the-version-of-the-build-info-decided-amends-d48) | A placeholder version gives way to the version of the build info | Decided. Amends D48 |
 | [D58](#d58-a-command-can-read-flags-as-gnu-getopt_long-does-decided) | A command can read flags as GNU getopt_long does | Decided |
+| [D59](#d59-a-command-can-read-the-old-forms-of-gnu-programs-decided) | A command can read the old forms of GNU programs | Decided |
 
 ## Purpose
 
@@ -2295,6 +2296,36 @@ B66 to B68 stay in the backlog, because `hail` handles them itself.
    own command tree. A probe ran 400 at once under the race detector with
    no report. The one package global that a run writes is the map of
    registered types, which `typeMu` guards.
+
+### D59. A command can read the old forms of GNU programs. Decided.
+
+A maintainer accepted the designs of B66 to B68 on 2026-12-09, after D58
+built B62 to B65. An agent built them as "GNU getopt_long for the applets of
+hail" in [DESIGN.md](DESIGN.md) says. `hail` handled each one by hand
+before, as GNU programs do before they call `getopt`.
+
+1. `NumberWords(f)` lets a command rewrite a word that starts with `-` or
+   `+` and a digit, such as the `-5` of `head -5` (B66). The parse calls `f`
+   with the place of the word in the command line and the word, and reads
+   the words that `f` returns in its place. It does not pass them to `f`
+   again, and a later word keeps its place, even when a flag takes a word
+   from `f` as its value. A sub command inherits `f`.
+2. `FlagError.Getopt` returns the message of GNU getopt for an error,
+   without the name of the program (B67). The texts are variables in
+   `text/text.go` that start with `Getopt`. It returns false for
+   `ErrInvalidValue`.
+3. GNU `ls` 9.12 showed that GNU names an unknown or an ambiguous long flag
+   by the whole word, with its value, such as `--foo=x`, and a flag that
+   takes no value or misses one by its long name, also for a prefix. So
+   `FlagError` has the new field `Word`, the word as the command line wrote
+   it.
+4. `SoleArg()` takes a flag only when it is the only word of the command
+   line after the names of the sub commands (B68), as GNU `true` and `[`
+   take `--help` and `--version`. In any other place, the word is a
+   positional argument. A prefix, a value after `=` and a cluster fail with
+   `ErrUnknownFlag`, so that no other form takes the flag. `Help(SoleArg())`
+   gives the rule to the help flag of `Help`, and the tag option is
+   `solearg`.
 
 ## Open questions for the maintainers
 

@@ -247,6 +247,7 @@ option after the description is one of these:
 | `name:NAME` | sets the name of the flag |
 | `short:C` | sets the short name, one character |
 | `shortonly` | takes the flag only by its short name, as `ls -1` takes it |
+| `solearg` | takes the flag only when it is the only word of the command line |
 | `plus` | lets the short name take a `+`, as bash takes `+o name` |
 | `alias:NAME` | adds one alias |
 | `aliases:A\|B` | adds more than one alias, separated by `\|` |
@@ -1378,6 +1379,64 @@ func ExampleGetopt() {
 	// ls: unrecognized option '--one'
 	// ls: option '--context' doesn't allow an argument
 	// ls: option '--co' is ambiguous; possibilities: '--color' '--context'
+}
+```
+
+### Read the old forms of GNU programs
+
+`ox.NumberWords(f)` rewrites a word that starts with `-` or `+` and a
+digit, such as the `-5` of `head -5`. The func gets the place of the word in
+the command line, from 0, and the word, and returns the words to read in its
+place. `ox.SoleArg()` takes a flag only when it is the only word of the
+command line, as GNU `true` and `[` take `--help` and `--version`. In any
+other place, the word is a positional argument. `FlagError.Getopt` returns
+the message of GNU getopt for an error, such as
+`invalid option -- '5'` (D59).
+
+```go
+func ExampleNumberWords() {
+	run := func(args ...string) {
+		var lines int
+		err := ox.RunError(
+			context.Background(),
+			ox.Usage("app", "write the first lines"),
+			ox.Getopt(),
+			ox.NumberWords(func(i int, word string) ([]string, bool) {
+				// take -5 only as the first word, as GNU head does
+				if i != 0 || word[0] != '-' {
+					return nil, false
+				}
+				return []string{"-n", word[1:]}, true
+			}),
+			ox.Flags().
+				Int("lines", "write the first NUM lines", ox.Short("n"), ox.Spec("NUM"), ox.Default(10), ox.Bind(&lines)).
+				Hook("version", "write the version", func(*ox.Context) error {
+					fmt.Println("app 1.2.3")
+					return ox.ErrExit
+				}, ox.SoleArg()),
+			ox.Exec(func(_ context.Context, args []string) {
+				fmt.Println("lines", lines, "files", args)
+			}),
+			ox.Args(args...),
+		)
+		var fe *ox.FlagError
+		if errors.As(err, &fe) {
+			if s, ok := fe.Getopt(); ok {
+				fmt.Println("app:", s)
+			}
+		}
+	}
+	run("-5", "a.txt")
+	run("a.txt", "-5")
+	run("--version")
+	run("--version", "a.txt")
+	run("-n")
+	// Output:
+	// lines 5 files [a.txt]
+	// app: invalid option -- '5'
+	// app 1.2.3
+	// lines 10 files [--version a.txt]
+	// app: option requires an argument -- 'n'
 }
 ```
 
