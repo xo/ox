@@ -1,5 +1,9 @@
 // Package ox is a minimal dependency Go (and TinyGo compatible) command-line
 // flag and argument parsing library.
+//
+// The website of ox, https://ox.xoxo.sh, has guides, examples with their
+// output, and guides to move a program from cobra, viper, urfave/cli or kong
+// to ox.
 package ox
 
 //go:generate stringer -type OnErr
