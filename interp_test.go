@@ -150,6 +150,12 @@ func TestInterpolateVar(t *testing.T) {
 		{`${A|snake}`, strcase.ToSnake(longstr)},
 		{`${A|ident}`, strcase.ToIdentifier(longstr)},
 		{`${A|kebab}`, strcase.ToKebab(longstr)},
+		{`${||user_account|plural}`, `user_accounts`},
+		{`${||UserAccount|plural}`, `UserAccounts`},
+		{`${||people|singular}`, `person`},
+		{`${||UserIDs|singular}`, `UserID`},
+		{`${||Category|plural|snake}`, `categories`},
+		{`${||user_accounts|singular|camel}`, `UserAccount`},
 		// bash-like
 		{`${HOME:-foo}`, home},
 		{`${ABC:-foo}`, `foo`},

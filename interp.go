@@ -163,15 +163,17 @@ var (
 	}
 	// DefaultFilters are default filters used by [InterpolateVar].
 	DefaultFilters = map[string]func(string) string{
-		"lower": strings.ToLower,
-		"upper": strings.ToUpper,
-		"camel": strcase.ForceCamelIdentifier,
-		"snake": strcase.ToSnake,
-		"ident": strcase.ToIdentifier,
-		"kebab": strcase.ToKebab,
-		"trim":  strings.TrimSpace,
-		"base":  filepath.Base,
-		"dir":   filepath.Dir,
+		"lower":    strings.ToLower,
+		"upper":    strings.ToUpper,
+		"camel":    strcase.ForceCamelIdentifier,
+		"snake":    strcase.ToSnake,
+		"ident":    strcase.ToIdentifier,
+		"kebab":    strcase.ToKebab,
+		"plural":   strcase.Pluralize,
+		"singular": strcase.Singularize,
+		"trim":     strings.TrimSpace,
+		"base":     filepath.Base,
+		"dir":      filepath.Dir,
 		"md5": func(s string) string {
 			b := md5.Sum([]byte(s))
 			return fmt.Sprintf("%x", string(b[:]))
@@ -241,6 +243,8 @@ var (
 //	snake - snake case
 //	ident - ident case
 //	kebab - kebab case
+//	plural - the plural of the last word, as in [strcase.Pluralize]
+//	singular - the singular of the last word, as in [strcase.Singularize]
 //	trim - trim space
 //	base - file path base
 //	dir - file path dir
