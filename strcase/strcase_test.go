@@ -25,25 +25,37 @@ func TestCamelToSnake(t *testing.T) {
 		{"!GPU*", "!gpu*"},
 		{"GpuInfo", "gpu_info"},
 		{"GPUInfo", "gpu_info"},
-		{"gpUInfo", "gp_ui_nfo"},
+		{"gpUInfo", "gp_u_info"},
 		{"gpUIDNfo", "gp_uid_nfo"},
-		{"gpUIDnfo", "gp_uid_nfo"},
+		{"gpUIDnfo", "gp_ui_dnfo"},
 		{"HTTPWriter", "http_writer"},
 		{"uHTTPWriter", "u_http_writer"},
-		{"UHTTPWriter", "u_h_t_t_p_writer"},
-		{"UHTTP_Writer", "u_h_t_t_p_writer"},
-		{"UHTTP-Writer", "u_h_t_t_p-writer"},
+		{"UHTTPWriter", "uhttp_writer"},
+		{"UHTTP_Writer", "uhttp_writer"},
+		{"UHTTP-Writer", "uhttp-writer"},
 		{"HTTPHTTP", "http_http"},
 		{"uHTTPHTTP", "u_http_http"},
 		{"uHTTPHTTPS", "u_http_https"},
 		{"uHTTPHTTPS*", "u_http_https*"},
 		{"uHTTPSUID*", "u_https_uid*"},
-		{"UIDuuidUIDIDUUID", "uid_uuid_uid_id_uuid"},
+		{"UIDuuidUIDIDUUID", "ui_duuid_uid_id_uuid"},
 		{"UID-uuidUIDIDUUID", "uid-uuid_uid_id_uuid"},
-		{"UIDzuuidUIDIDUUID", "uid_zuuid_uid_id_uuid"},
-		{"UIDzUUIDUIDidUUID", "uid_z_uuid_uid_id_uuid"},
-		{"UIDzUUID-UIDidUUID", "uid_z_uuid-uid_id_uuid"},
+		{"UIDzuuidUIDIDUUID", "ui_dzuuid_uid_id_uuid"},
+		{"UIDzUUIDUIDidUUID", "ui_dz_uuid_ui_did_uuid"},
+		{"UIDzUUID-UIDidUUID", "ui_dz_uuid-ui_did_uuid"},
 		{"sampleIDIDS", "sample_id_ids"},
+		{"MyHTTPServer", "my_http_server"},
+		{"URLScheme", "url_scheme"},
+		{"CSVSource", "csv_source"},
+		{"IPSecurity", "ip_security"},
+		{"IDSet", "id_set"},
+		{"UIDocs", "ui_docs"},
+		{"APIDocs", "api_docs"},
+		{"UTF8String", "utf8_string"},
+		{"IS_VALID", "is_valid"},
+		{"UserUIs", "user_uis"},
+		{"HÉLLOWorld", "héllo_world"},
+		{"ÜberName", "über_name"},
 	}
 	for _, test := range tests {
 		t.Run(test.s, func(t *testing.T) {
@@ -76,24 +88,24 @@ func TestCamelToSnakeIdentifier(t *testing.T) {
 		{"!GPU*", "gpu"},
 		{"GpuInfo", "gpu_info"},
 		{"GPUInfo", "gpu_info"},
-		{"gpUInfo", "gp_ui_nfo"},
+		{"gpUInfo", "gp_u_info"},
 		{"gpUIDNfo", "gp_uid_nfo"},
-		{"gpUIDnfo", "gp_uid_nfo"},
+		{"gpUIDnfo", "gp_ui_dnfo"},
 		{"HTTPWriter", "http_writer"},
 		{"uHTTPWriter", "u_http_writer"},
-		{"UHTTPWriter", "u_h_t_t_p_writer"},
-		{"UHTTP_Writer", "u_h_t_t_p_writer"},
-		{"UHTTP-Writer", "u_h_t_t_p_writer"},
+		{"UHTTPWriter", "uhttp_writer"},
+		{"UHTTP_Writer", "uhttp_writer"},
+		{"UHTTP-Writer", "uhttp_writer"},
 		{"HTTPHTTP", "http_http"},
 		{"uHTTPHTTP", "u_http_http"},
 		{"uHTTPHTTPS", "u_http_https"},
 		{"uHTTPHTTPS*", "u_http_https"},
 		{"uHTTPSUID*", "u_https_uid"},
-		{"UIDuuidUIDIDUUID", "uid_uuid_uid_id_uuid"},
+		{"UIDuuidUIDIDUUID", "ui_duuid_uid_id_uuid"},
 		{"UID-uuidUIDIDUUID", "uid_uuid_uid_id_uuid"},
-		{"UIDzuuidUIDIDUUID", "uid_zuuid_uid_id_uuid"},
-		{"UIDzUUIDUIDidUUID", "uid_z_uuid_uid_id_uuid"},
-		{"UIDzUUID-UIDidUUID", "uid_z_uuid_uid_id_uuid"},
+		{"UIDzuuidUIDIDUUID", "ui_dzuuid_uid_id_uuid"},
+		{"UIDzUUIDUIDidUUID", "ui_dz_uuid_ui_did_uuid"},
+		{"UIDzUUID-UIDidUUID", "ui_dz_uuid_ui_did_uuid"},
 		{"SampleIDs", "sample_ids"},
 		{"SampleIDS", "sample_ids"},
 		{"SampleIDIDs", "sample_id_ids"},
@@ -101,7 +113,7 @@ func TestCamelToSnakeIdentifier(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.s, func(t *testing.T) {
 			if v := CamelToSnakeIdentifier(test.s); v != test.exp {
-				t.Errorf("CamelToSnake(%q) expected %q, got: %q", test.s, test.exp, v)
+				t.Errorf("CamelToSnakeIdentifier(%q) expected %q, got: %q", test.s, test.exp, v)
 			}
 		})
 	}
@@ -133,6 +145,9 @@ func TestSnakeToCamel(t *testing.T) {
 		{"g_p_u_info", "GPUInfo"},
 		{"uuid_id_uuid", "UUIDIDUUID"},
 		{"sample_id_ids", "SampleIDIDs"},
+		{"user_uis", "UserUIs"},
+		{"is_valid", "IsValid"},
+		{"über_name", "ÜberName"},
 	}
 	for _, test := range tests {
 		t.Run(test.s, func(t *testing.T) {
@@ -265,5 +280,29 @@ func TestToKebab(t *testing.T) {
 				t.Errorf("ToKebab(%q) expected %q, got: %q", test.s, test.exp, v)
 			}
 		})
+	}
+}
+
+func BenchmarkCamelToSnake(b *testing.B) {
+	for b.Loop() {
+		_ = CamelToSnake("UserAccountHTTPServerID")
+	}
+}
+
+func BenchmarkSnakeToCamel(b *testing.B) {
+	for b.Loop() {
+		_ = SnakeToCamel("user_account_http_server_id")
+	}
+}
+
+func BenchmarkForceCamelIdentifier(b *testing.B) {
+	for b.Loop() {
+		_ = ForceCamelIdentifier("user_accountHttpServer_id")
+	}
+}
+
+func BenchmarkToSnake(b *testing.B) {
+	for b.Loop() {
+		_ = ToSnake("User Account--HTTP server")
 	}
 }

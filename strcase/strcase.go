@@ -11,9 +11,8 @@
 package strcase
 
 import (
-	"regexp"
-	"strings"
 	"unicode"
+	"unicode/utf8"
 )
 
 // Defaults is the set of default (common) initialisms used by the package
@@ -77,7 +76,7 @@ func IsInitialism(s string) bool {
 //
 // Makes no changes to case.
 func ToIdentifier(s string) string {
-	return toIdent(s, '_')
+	return toIdent(s, '_', false)
 }
 
 // ToSnake cleans s to snake_case.
@@ -89,7 +88,7 @@ func ToIdentifier(s string) string {
 //
 // Converts entire string to lower case.
 func ToSnake(s string) string {
-	return strings.ToLower(toIdent(s, '_'))
+	return toIdent(s, '_', true)
 }
 
 // ToKebab changes s to kebab-case.
@@ -101,7 +100,7 @@ func ToSnake(s string) string {
 //
 // Converts entire string to lower case.
 func ToKebab(s string) string {
-	return strings.ToLower(toIdent(s, '-'))
+	return toIdent(s, '-', true)
 }
 
 // CommonInitialisms returns the set of common initialisms.
@@ -179,32 +178,38 @@ func CommonPlurals() []string {
 	}
 }
 
-// toIdent converts s to a identifier.
-func toIdent(s string, repl rune) string {
-	// replace bad chars with c
-	s = sub(strings.TrimSpace(s), repl)
-	// compact multiple c to single c
-	s = regexp.MustCompile(`\Q`+string(repl)+`\E{2,}`).ReplaceAllString(s, string(repl))
-	// remove leading numbers and c
-	s = strings.TrimLeftFunc(s, func(r rune) bool {
-		return unicode.IsNumber(r) || r == repl
-	})
-	// remove trailing c
-	s = strings.TrimRightFunc(s, func(r rune) bool {
-		return r == repl
-	})
-	return s
-}
-
-// sub substitutes all non-valid identifier characters in s with repl.
-func sub(s string, repl rune) string {
-	r := []rune(s)
-	for i, ch := range r {
-		if !isIdentifierChar(ch, repl) {
-			r[i] = repl
+// toIdent converts s to an identifier, with repl in place of each run of
+// characters that are not valid. It removes the numbers and the repl at the
+// start, and the repl at the end. When lower is true, the identifier is in
+// lower case.
+func toIdent(s string, repl rune, lower bool) string {
+	b := make([]byte, 0, len(s))
+	sep, started := false, false
+	for _, r := range s {
+		switch {
+		case r == repl || !isIdentifierChar(r, repl):
+			sep = started
+			continue
+		case !started && unicode.IsNumber(r):
+			continue
+		case sep:
+			b = utf8.AppendRune(b, repl)
+			sep = false
+		}
+		started = true
+		switch {
+		case lower && 'A' <= r && r <= 'Z':
+			b = append(b, byte(r)+('a'-'A'))
+		case lower && utf8.RuneSelf <= r:
+			b = utf8.AppendRune(b, unicode.ToLower(r))
+		default:
+			b = utf8.AppendRune(b, r)
 		}
 	}
-	return string(r)
+	if len(b) == len(s) && string(b) == s {
+		return s
+	}
+	return string(b)
 }
 
 // isIdentifierChar determines if ch is a valid character for a Go identifier.

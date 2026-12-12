@@ -65,6 +65,7 @@ reader can find a decision by its number.
 | [D57](#d57-a-placeholder-version-gives-way-to-the-version-of-the-build-info-decided-amends-d48) | A placeholder version gives way to the version of the build info | Decided. Amends D48 |
 | [D58](#d58-a-command-can-read-flags-as-gnu-getopt_long-does-decided) | A command can read flags as GNU getopt_long does | Decided |
 | [D59](#d59-a-command-can-read-the-old-forms-of-gnu-programs-decided) | A command can read the old forms of GNU programs | Decided |
+| [D60](#d60-strcase-splits-a-run-of-capitals-by-the-usual-rule-decided) | strcase splits a run of capitals by the usual rule | Decided |
 
 ## Purpose
 
@@ -2326,6 +2327,41 @@ before, as GNU programs do before they call `getopt`.
    `ErrUnknownFlag`, so that no other form takes the flag. `Help(SoleArg())`
    gives the rule to the help flag of `Help`, and the tag option is
    `solearg`.
+
+### D60. strcase splits a run of capitals by the usual rule. Decided.
+
+A maintainer asked on 2026-12-12 for a rewrite of `strcase` that is faster
+and that changes the odd results of the old code. The old `CamelToSnake`
+took the longest initialism at each capital, even when the next capital
+started a word. So it gave `my_https_erver` for `MyHTTPServer`,
+`urls_cheme` for `URLScheme` and `i_s_v_a_l_i_d` for `IS_VALID`.
+
+1. A word starts at a capital letter that follows a lower case letter.
+2. A run of capital letters splits into the known initialisms at its
+   start, longest first. The rest of the run is one word. So `XMLHTTPACL` is
+   `xml_http_acl`, `UHTTP` is `uhttp`, and `IS_VALID` is `is_valid`.
+3. When a lower case letter follows a run of capitals, the last capital
+   starts the next word. So `MyHTTPServer` is `my_http_server`, `URLScheme`
+   is `url_scheme`, and `UIDocs` is `ui_docs`. This rule wins over an
+   initialism. So `UIDuuid` is `ui_duuid` and not `uid_uuid`, and
+   `gpUInfo` is `gp_u_info` and not `gp_ui_nfo`.
+4. A single lower case s after a run of capitals, at the end of a word,
+   makes the plural of the run, as in `UserIDs` and `UserUIs`. This rule
+   holds for every initialism. A program does not have to register the
+   plural with `Post`. `SnakeToCamel` follows the same rule, so `user_uis`
+   is `UserUIs`.
+5. An initialism that ends with a digit, such as `UTF8`, ends a word, as
+   before. So `UTF8String` is `utf8_string`.
+6. Each func makes one pass, and one allocation, or two for the `Force`
+   funcs. The old `toIdent` compiled a regular expression on each call.
+   `CamelToSnake` is now about 15 times faster, and `ForceCamelIdentifier`
+   about 11 times. `ToIdentifier`, `ToSnake` and `ToKebab` give the same
+   output as before, on 500,000 random strings.
+7. `SnakeToCamel` writes the first letter of a word that is not ASCII, such
+   as `über`, as one rune. The old code wrote a broken byte.
+8. Each exported name and signature stays the same, so that `dbtpl` builds.
+   A run of capitals with no lower case letter after it is still ambiguous.
+   The longest initialism wins, so `HTTPSERVER` is `https_erver`.
 
 ## Open questions for the maintainers
 
