@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"io/fs"
 	"iter"
 	"os"
 	"path/filepath"
@@ -71,6 +72,9 @@ type Command struct {
 	ConfigFiles []string
 	// ConfigRequired makes it an error when no config file exists.
 	ConfigRequired bool
+	// ConfigFS is the file system that holds the config files. When it is
+	// nil, the config files are read from the OS. See [ConfigFS].
+	ConfigFS fs.FS
 	// EnvPrefix is the prefix of the environment variables that fill the
 	// flags, such as "APP" for APP_LOG_LEVEL.
 	EnvPrefix string

@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"io/fs"
 	"maps"
 	"reflect"
 	"slices"
@@ -433,6 +434,33 @@ func ConfigFiles(paths ...string) CommandOption {
 				return ErrCanOnlyBeUsedWithRootCommand
 			}
 			cmd.ConfigFiles = append(cmd.ConfigFiles, paths...)
+			return nil
+		},
+	}
+}
+
+// ConfigFS is a root [Command] option to read the config files from fsys,
+// and not from the OS. The config files of [ConfigFiles] and the file of a
+// [ConfigFlag] flag are read only from fsys.
+//
+// An [fs.FS] takes a slash separated name with no leading slash. So the name
+// of a path in fsys is the path with [path/filepath.ToSlash], cleaned with
+// [path.Clean], and with each leading "/" removed. For example,
+// /home/gopher/.config/app/config.yaml is the name
+// home/gopher/.config/app/config.yaml. A file that does not exist in fsys is
+// skipped, as it is on the OS, when its error wraps [fs.ErrNotExist]. An error
+// names the path, not the name in fsys.
+//
+// Interpolation still reads the OS, so $HOME and $APPCONFIG are directories of
+// the OS.
+func ConfigFS(fsys fs.FS) CommandOption {
+	return option{
+		name: "ConfigFS",
+		cmd: func(cmd *Command) error {
+			if cmd.Parent != nil {
+				return ErrCanOnlyBeUsedWithRootCommand
+			}
+			cmd.ConfigFS = fsys
 			return nil
 		},
 	}

@@ -16,6 +16,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"testing/fstest"
 	"time"
 
 	"github.com/xo/ox"
@@ -1375,6 +1376,26 @@ func ExampleConfigFiles() {
 	// log-level: debug
 	// port: 8080
 	// tags: [a b]
+}
+
+// ExampleConfigFS reads the config files from an fs.FS, and not from the OS.
+func ExampleConfigFS() {
+	fsys := fstest.MapFS{
+		"home/gopher/.config/app/config.json": {Data: []byte(`{"name": "from the fs"}`)},
+	}
+	ox.Run(
+		ox.Usage("app", "an app"),
+		ox.ConfigFS(fsys),
+		ox.ConfigFiles("/home/gopher/.config/app/config.json"),
+		ox.Flags().
+			String("name", "the name"),
+		ox.Exec(func(ctx context.Context) {
+			fmt.Println("name:", otx.String(ctx, "name"))
+		}),
+		ox.Args(),
+	)
+	// Output:
+	// name: from the fs
 }
 
 // ExampleConfigFlag names the config file with a flag. The file of the flag

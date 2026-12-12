@@ -143,6 +143,12 @@ func ConfigFiles(paths ...string) CommandOption
 // config file exists.
 func ConfigRequired() CommandOption
 
+// ConfigFS is a root Command option. It reads each config file from an
+// fs.FS, and not from the OS. The name of a path in the fs.FS is the path
+// with slashes, cleaned, and with no leading "/". Interpolation still reads
+// the OS.
+func ConfigFS(fsys fs.FS) CommandOption
+
 // ConfigFlag is a Flag option. The value of the flag names the config file,
 // and it replaces the files of ConfigFiles. Struct tag: `config`.
 func ConfigFlag() FlagOption

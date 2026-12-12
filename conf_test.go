@@ -3,10 +3,12 @@ package ox
 import (
 	"context"
 	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/fstest"
 )
 
 // TestFill tests the order of the sources of a flag value: the command line,
@@ -149,6 +151,105 @@ func TestFillErrors(t *testing.T) {
 			t.Errorf("expected an error that names %s, got: %v", bad, err)
 		}
 	})
+}
+
+// TestFillConfigFS tests config files that a root reads from an [fs.FS].
+func TestFillConfigFS(t *testing.T) {
+	// a file on the OS, which a root with an fs.FS does not read
+	onDisk := writeFile(t, t.TempDir(), "config.json", `{"name": "disk"}`)
+	fsys := fstest.MapFS{
+		"home/gopher/.config/app/config.json": {Data: []byte(`{"name": "fs"}`)},
+		"home/gopher/.config/app/other.json":  {Data: []byte(`{"name": "other"}`)},
+		"home/gopher/.config/app/bad.json":    {Data: []byte(`{"name": `)},
+	}
+	name := func(t *testing.T, args []string, opts ...Option) string {
+		t.Helper()
+		ctx := runFill(t, args, append(opts, Flags().
+			String("config", "config file", ConfigFlag()).
+			String("name", "name", Default("default")))...)
+		return ctx.Vars["name"].String()
+	}
+	tests := []struct {
+		name string
+		args []string
+		opts []Option
+		exp  string
+	}{
+		{"a path is a name in the fs", nil, []Option{ConfigFiles("/home/gopher/.config/app/config.json")}, "fs"},
+		{"a later file wins", nil, []Option{ConfigFiles("/home/gopher/.config/app/config.json", "/home/gopher/.config/app/other.json")}, "other"},
+		{"a missing file is skipped", nil, []Option{ConfigFiles("/home/gopher/.config/app/missing.json")}, "default"},
+		{"the os is not read", nil, []Option{ConfigFiles(onDisk)}, "default"},
+		{"the config flag reads the fs", []string{"--config", "/home/gopher/.config/app/other.json"}, []Option{ConfigFiles("/home/gopher/.config/app/config.json")}, "other"},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			if s := name(t, test.args, append(test.opts, ConfigFS(fsys))...); s != test.exp {
+				t.Errorf("expected %q, got: %q", test.exp, s)
+			}
+		})
+	}
+	t.Run("without the option the os is read", func(t *testing.T) {
+		if s := name(t, nil, ConfigFiles(onDisk)); s != "disk" {
+			t.Errorf("expected %q, got: %q", "disk", s)
+		}
+	})
+	t.Run("a required file that is missing", func(t *testing.T) {
+		err := fillError(t, nil, ConfigFS(fsys), ConfigFiles(onDisk), ConfigRequired(), Flags().String("name", "name"))
+		if !errors.Is(err, ErrConfigNotFound) {
+			t.Errorf("expected ErrConfigNotFound, got: %v", err)
+		}
+	})
+	t.Run("an error names the path", func(t *testing.T) {
+		path := "/home/gopher/.config/app/bad.json"
+		err := fillError(t, nil, ConfigFS(fsys), ConfigFiles(path), Flags().String("name", "name"))
+		if !errors.Is(err, ErrInvalidConfig) || !strings.Contains(err.Error(), path) {
+			t.Errorf("expected ErrInvalidConfig that names %s, got: %v", path, err)
+		}
+	})
+	t.Run("an error of the fs names the path", func(t *testing.T) {
+		path := "/home/gopher/.config/app/config.json"
+		err := fillError(t, nil, ConfigFS(deniedFS{}), ConfigFiles(path), Flags().String("name", "name"))
+		var pe *fs.PathError
+		if !errors.Is(err, fs.ErrPermission) || !errors.As(err, &pe) || pe.Path != path {
+			t.Errorf("expected fs.ErrPermission that names %s, got: %v", path, err)
+		}
+	})
+	t.Run("only a root takes the option", func(t *testing.T) {
+		_, err := newFillContext(nil, Sub(Usage("sub", "a sub command"), ConfigFS(fsys)))
+		if !errors.Is(err, ErrCanOnlyBeUsedWithRootCommand) {
+			t.Errorf("expected ErrCanOnlyBeUsedWithRootCommand, got: %v", err)
+		}
+	})
+}
+
+// deniedFS is an [fs.FS] that refuses to open each file.
+type deniedFS struct{}
+
+// Open satisfies the [fs.FS] interface.
+func (deniedFS) Open(name string) (fs.File, error) {
+	return nil, &fs.PathError{Op: "open", Path: name, Err: fs.ErrPermission}
+}
+
+// TestFSName tests the name of a config path in an [fs.FS].
+func TestFSName(t *testing.T) {
+	tests := []struct {
+		path string
+		exp  string
+	}{
+		{"/home/gopher/.config/app/config.yaml", "home/gopher/.config/app/config.yaml"},
+		{"//home//gopher/../gopher/config.yaml", "home/gopher/config.yaml"},
+		{"config.yaml", "config.yaml"},
+		{"./etc/config.yaml", "etc/config.yaml"},
+		{"/", "."},
+		{"", "."},
+	}
+	for _, test := range tests {
+		t.Run(test.path, func(t *testing.T) {
+			if s := fsName(test.path); s != test.exp {
+				t.Errorf("expected %q, got: %q", test.exp, s)
+			}
+		})
+	}
 }
 
 // TestFillHook tests that a file calls a hook only when the program binds the

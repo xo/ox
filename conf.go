@@ -9,6 +9,7 @@ import (
 	"maps"
 	"os"
 	"os/user"
+	"path"
 	"path/filepath"
 	"reflect"
 	"runtime"
@@ -285,11 +286,12 @@ func (ctx *Context) lookupFile(typ ConfigType, key string) (any, bool, error) {
 	return nil, false, ErrUnknownKey
 }
 
-// readConfigs reads the config files at paths, in order. A file that does
-// not exist is skipped, unless required is true and no file exists.
-func (ctx *Context) readConfigs(paths []string, required bool) error {
+// readConfigs reads the config files at paths, in order, from fsys, or from
+// the OS when fsys is nil. A file that does not exist is skipped, unless
+// required is true and no file exists.
+func (ctx *Context) readConfigs(fsys fs.FS, paths []string, required bool) error {
 	for _, path := range paths {
-		f, err := readConfig(path)
+		f, err := readConfig(fsys, path)
 		switch {
 		case errors.Is(err, fs.ErrNotExist):
 			continue
@@ -304,9 +306,9 @@ func (ctx *Context) readConfigs(paths []string, required bool) error {
 	return nil
 }
 
-// readConfig reads and decodes one config file. The format comes from the
-// extension of the file.
-func readConfig(path string) (configFile, error) {
+// readConfig reads and decodes one config file, from fsys, or from the OS
+// when fsys is nil. The format comes from the extension of the file.
+func readConfig(fsys fs.FS, path string) (configFile, error) {
 	ext := strings.TrimPrefix(filepath.Ext(path), ".")
 	var typ ConfigType
 	var format configFormat
@@ -316,7 +318,7 @@ func readConfig(path string) (configFile, error) {
 			break
 		}
 	}
-	data, err := os.ReadFile(path)
+	data, err := readFile(fsys, path)
 	switch {
 	case err != nil:
 		return configFile{}, err
@@ -332,6 +334,28 @@ func readConfig(path string) (configFile, error) {
 		typ:  typ,
 		cfg:  cfg,
 	}, nil
+}
+
+// readFile reads the file at path, from fsys, or from the OS when fsys is
+// nil. An error from fsys names path, and not the name in fsys.
+func readFile(fsys fs.FS, path string) ([]byte, error) {
+	if fsys == nil {
+		return os.ReadFile(path)
+	}
+	data, err := fs.ReadFile(fsys, fsName(path))
+	if pe := (*fs.PathError)(nil); errors.As(err, &pe) {
+		return nil, &fs.PathError{Op: pe.Op, Path: path, Err: pe.Err}
+	}
+	return data, err
+}
+
+// fsName is the name of the path s in an [fs.FS]: s with slashes, cleaned,
+// and with each leading "/" removed. See [ConfigFS].
+func fsName(s string) string {
+	if name := strings.TrimLeft(path.Clean(filepath.ToSlash(s)), "/"); name != "" {
+		return name
+	}
+	return "."
 }
 
 // Fill gives a value to each flag of cmd and of its parents that the command
@@ -378,7 +402,7 @@ func (ctx *Context) Fill(cmd *Command) error {
 	// read the config files once
 	if !ctx.loaded {
 		ctx.loaded = true
-		if err := ctx.readConfigs(paths, explicit || root.ConfigRequired); err != nil {
+		if err := ctx.readConfigs(root.ConfigFS, paths, explicit || root.ConfigRequired); err != nil {
 			return err
 		}
 	}
