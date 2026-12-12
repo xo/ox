@@ -2,6 +2,12 @@
 //
 // Correctly recognizes common (Go idiomatic) initialisms (HTTP, XML, etc) with
 // the ability to define/override/add initialisms.
+//
+// [Pluralize] and [Singularize] change the last word of an identifier to the
+// plural or the singular, as in "user_account" and "user_accounts". They use
+// tables of English nouns and no regular expressions. The rule for the
+// longest end of a word wins, as in the method of Damian Conway, "An
+// Algorithmic Approach to English Pluralization" (1998).
 package strcase
 
 import (

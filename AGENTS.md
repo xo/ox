@@ -124,7 +124,8 @@ that repository, such as dbmeta D110 or tblfmt D37.
   from the `go:generate` line in `ox.go`.
 - `otx/` holds the typed accessors that read a value from a
   `context.Context`, such as `otx.Get[T]`. See D7.
-- `strcase/` changes the case of identifiers. `text/` holds the strings that
+- `strcase/` changes the case of identifiers, and changes the last word of
+  an identifier to the plural or the singular. `text/` holds the strings that
   `ox` writes.
 - `ini/` reads INI config files. It imports only the standard library and
   `ox`, so it is a package of the root module, and a program turns it on

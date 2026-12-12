@@ -23,3 +23,47 @@ func Example() {
 	// Force lower camelCase (2): xmlHTTPACL
 	// Change snake_case identifier -> CamelCase: XMLThing
 }
+
+func ExamplePluralize() {
+	for _, s := range []string{
+		"user_account",
+		"FoodMenu",
+		"Person",
+		"matrix",
+		"UserID",
+		"SERVER_ID",
+		"news",
+	} {
+		fmt.Println(strcase.Pluralize(s))
+	}
+	// Output:
+	// user_accounts
+	// FoodMenus
+	// People
+	// matrices
+	// UserIDs
+	// SERVER_IDS
+	// news
+}
+
+func ExampleSingularize() {
+	for _, s := range []string{
+		"user_accounts",
+		"Categories",
+		"people",
+		"analyses",
+		"UserIDs",
+		"cpus",
+		"species",
+	} {
+		fmt.Println(strcase.Singularize(s))
+	}
+	// Output:
+	// user_account
+	// Category
+	// person
+	// analysis
+	// UserID
+	// cpu
+	// species
+}
