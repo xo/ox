@@ -97,6 +97,11 @@ The rules:
 5. To release, tag the root first. Then run
    `go get github.com/xo/ox@v0.1.0` in each sub module, stage that change,
    and tag each sub module after a maintainer commits it.
+   Write the release notes of the root to a file, and make an annotated tag
+   with `git tag -a --cleanup=whitespace -F notes.md v0.1.0`. Without
+   `--cleanup=whitespace`, git removes each Markdown heading. When a
+   maintainer pushes the tag, `.github/workflows/release.yml` publishes the
+   GitHub release with these notes. It refuses a lightweight tag.
 6. A program that upgrades the root does not upgrade a sub module, and the
    reverse. The README tells a program to upgrade them together:
    `go get github.com/xo/ox@latest github.com/xo/ox/yaml@latest`.
