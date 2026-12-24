@@ -166,8 +166,8 @@ var (
 			return true
 		}
 	}
-	// DefaultSuggestionsEnabled sets whether command name suggestions are
-	// given.
+	// DefaultSuggestionsEnabled sets whether suggestions are given for the
+	// name of an unknown command or an unknown long flag.
 	DefaultSuggestionsEnabled = true
 	// DefaultMaxDist is the default maximum Levenshtein distance for
 	// suggestions and for the corrections of completion. 0 turns off the
@@ -184,7 +184,7 @@ var (
 	DefaultNegatePrefix = "no"
 	// DefaultFlagWidth is the default minimum flag width. Does not include the
 	// padding.
-	DefaultFlagWidth = 8
+	DefaultFlagWidth = 0
 	// DefaultCommandWidth is the default minimum command width.
 	DefaultCommandWidth = 6
 	// DefaultCompTemplates are the default completion templates.
@@ -1143,6 +1143,10 @@ type FlagError struct {
 	// --color and --context, in the order in which the command defines its
 	// flags, then those of each parent.
 	Matches []string
+	// Suggested is the long name that is nearest to an unknown long flag,
+	// such as --name for --naem. It is empty when no name is near, or when
+	// [DefaultSuggestionsEnabled] is false. See [MaxDist].
+	Suggested string
 	// Err is the error under the flag, as the text of the error writes it.
 	// It wraps Kind, and it can wrap a cause, such as an error of strconv.
 	Err error
@@ -1172,6 +1176,15 @@ func newFlagError(word, arg string, g *Flag, value string, err error) *FlagError
 // Error satisfies the [error] interface.
 func (err *FlagError) Error() string {
 	return err.Arg + ": " + err.Err.Error()
+}
+
+// ErrorDetails returns the suggestion for an unknown long flag, or an empty
+// string. Used by [DefaultErrorHandler].
+func (err *FlagError) ErrorDetails() string {
+	if err.Suggested == "" {
+		return ""
+	}
+	return fmt.Sprintf(text.SuggestionErrorDetails, err.Suggested)
 }
 
 // Getopt returns the message of GNU getopt for the error, without the name of

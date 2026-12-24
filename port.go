@@ -54,7 +54,7 @@ func parsePort(s, port string) (uint16, error) {
 	n, err := strconv.ParseUint(port, 10, 16)
 	switch {
 	case err != nil:
-		return 0, fmt.Errorf("%w %q: %w", ErrInvalidPortRange, s, err)
+		return 0, fmt.Errorf("%w %q: %w", ErrInvalidPortRange, s, &parseError{typ: uint16(0), s: port, err: err})
 	case n == 0:
 		return 0, fmt.Errorf("%w %q: port 0 is not valid", ErrInvalidPortRange, s)
 	}

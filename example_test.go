@@ -46,11 +46,11 @@ func Example() {
 	// Flags:
 	//   -s, --my-string string             a string
 	//   -b, --my-bool                      a bool
-	//   -i, --ints int                     a slice of ints
+	//   -i, --ints int                     a slice of ints (repeatable)
 	//   -d, --date date                    formatted date
 	//   -u, --url url                      a url
 	//   -v, --verbose                      enable verbose
-	//   -y, --sub-bools string=bool        bool map
+	//   -y, --sub-bools string=bool        bool map (repeatable)
 	//   -S, --x-some-other-string string   another string
 	//       --x-a-really-long-name string  long arg
 	//       --version                      show version, then exit
@@ -286,7 +286,7 @@ func Example_sections() {
 	//   sub2.b      the sub2.b command
 	//
 	// Flags:
-	//   -U, --url-map int=url  urls
+	//   -U, --url-map int=url  urls (repeatable)
 	//
 	// Normal flags:
 	//   -h, --help             show help, then exit
@@ -295,7 +295,7 @@ func Example_sections() {
 	//       --config FILE      config file
 	//
 	// Other flags:
-	//   -i, --my-ints int      a integer slice
+	//   -i, --my-ints int      a integer slice (repeatable)
 	//
 	// Use "tree [command] --help" for more information about a command.
 }

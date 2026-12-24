@@ -79,7 +79,7 @@ Global Options:
       --config string     Location of client config files (default
   -c, --context string    Name of the context to use to connect to the
   -D, --debug             Enable debug mode
-  -H, --host string       Daemon socket to connect to
+  -H, --host string       Daemon socket to connect to (repeatable)
   -l, --log-level string  Set the logging level ("debug", "info",
       --tls               Use TLS; implied by --tlsverify
       --tlscacert string  Trust certs signed only by this CA (default

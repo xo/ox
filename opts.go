@@ -539,6 +539,10 @@ func ValidArgs(minimum, maximum int, values ...string) CommandOption {
 					return fmt.Errorf("%w: takes max %d arg(s)", ErrInvalidArgCount, maximum)
 				case maximum <= 0 && n < minimum:
 					return fmt.Errorf("%w: takes min %d arg(s)", ErrInvalidArgCount, minimum)
+				case minimum == 1 && maximum == 1 && n != 1:
+					return fmt.Errorf("%w: takes 1 arg", ErrInvalidArgCount)
+				case minimum == maximum && 1 < maximum && n != maximum:
+					return fmt.Errorf("%w: takes %d args", ErrInvalidArgCount, maximum)
 				case 0 <= minimum && 1 <= maximum && (n < minimum || maximum < n):
 					return fmt.Errorf("%w: takes %d-%d args", ErrInvalidArgCount, minimum, maximum)
 				}

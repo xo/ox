@@ -124,7 +124,7 @@ Flags:
                                                   (default: /home/user/.gnupg/pubring.gpg)
   -l, --labels string=string                      Labels that would be added to release
                                                   metadata. Should be divided by comma.
-                                                  (default: [])
+                                                  (repeatable) (default: [])
       --name-template string                      specify template used to name the release
       --no-hooks                                  prevent hooks from running during install
   -o, --output format                             prints the output in the specified format.
@@ -150,19 +150,20 @@ Flags:
                                                   requested chart
       --set string                                set values on the command line (can specify
                                                   multiple or separate values with commas:
-                                                  key1=val1,key2=val2)
+                                                  key1=val1,key2=val2) (repeatable)
       --set-file string                           set values from respective files specified
                                                   via the command line (can specify multiple or
                                                   separate values with commas:
-                                                  key1=path1,key2=path2)
+                                                  key1=path1,key2=path2) (repeatable)
       --set-json string                           set JSON values on the command line (can
                                                   specify multiple or separate values with
                                                   commas: key1=jsonval1,key2=jsonval2)
+                                                  (repeatable)
       --set-literal string                        set a literal STRING value on the command
-                                                  line
+                                                  line (repeatable)
       --set-string string                         set STRING values on the command line (can
                                                   specify multiple or separate values with
-                                                  commas: key1=val1,key2=val2)
+                                                  commas: key1=val1,key2=val2) (repeatable)
       --skip-crds                                 if set, no CRDs will be installed. By
                                                   default, CRDs are installed if not already
                                                   present
@@ -173,7 +174,7 @@ Flags:
       --username string                           chart repository username where to locate the
                                                   requested chart
   -f, --values string                             specify values in a YAML file or a URL (can
-                                                  specify multiple)
+                                                  specify multiple) (repeatable)
       --verify                                    verify the package before using it
       --wait                                      if set, will wait until all Pods, PVCs,
                                                   Services, and minimum number of Pods of a
@@ -195,7 +196,7 @@ Global Flags:
                                                   API server
       --kube-as-group string                      group to impersonate for the operation, this
                                                   flag can be repeated to specify multiple
-                                                  groups.
+                                                  groups. (repeatable)
       --kube-as-user string                       username to impersonate for the operation
       --kube-ca-file string                       the certificate authority file for the
                                                   Kubernetes API server connection

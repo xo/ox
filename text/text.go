@@ -42,6 +42,16 @@ var (
 	// FlagRequired is the flag `(required)` text, which help writes in place
 	// of the default of a required flag.
 	FlagRequired = `(required)`
+	// FlagRepeatable is the flag `(repeatable)` text, which help writes after
+	// the usage of a slice, an array or a map flag that has no spec of its
+	// own. When it is empty, help does not write it.
+	FlagRepeatable = `(repeatable)`
+	// ValueInvalid is the text of the error of a value that is not a number
+	// or a bool, with the value and the type of the flag.
+	ValueInvalid = `%q is not a valid %s`
+	// ValueOutOfRange is the text of the error of a number that its type
+	// cannot hold, with the value and the type of the flag.
+	ValueOutOfRange = `%q is out of range for %s`
 
 	// Usage is the `Usage:` section name.
 	Usage = `Usage`

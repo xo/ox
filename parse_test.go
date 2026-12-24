@@ -373,7 +373,7 @@ func parseTests() []parseTest {
 		{
 			ss(`a//-b//one//-b=fal//two//-b=t//three//-b=1`),
 			[]string{
-				`error: -b: invalid value: strconv.ParseBool: parsing "fal": invalid syntax`,
+				`error: -b: invalid value: "fal" is not a valid bool`,
 			},
 		},
 		{

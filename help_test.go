@@ -497,7 +497,7 @@ func TestHelpDefault(t *testing.T) {
 		{"float", []Option{Option(Float64T), Default(1.5)}, "(default: 1.5)"},
 		{"duration", []Option{Option(DurationT), Default(5 * time.Second)}, "(default: 5s)"},
 		{"size", []Option{Option(SizeT), Default(Size(2 * MiB))}, "(default: 2 MiB)"},
-		{"slice", []Option{Option(SliceT), Default([]string{"a", "b"})}, "(default: [a b])"},
+		{"slice", []Option{Option(SliceT), Default([]string{"a", "b"})}, "(repeatable) (default: [a b])"},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -521,7 +521,7 @@ func TestFooterAndVersion(t *testing.T) {
 	}{
 		{
 			"empty footer", []Option{Help(Footer("")), Sub(Usage("sub", "a sub"))}, []string{"--help"},
-			"app an app\n\nUsage:\n  app [flags] [command] [args]\n\nAvailable Commands:\n  help    show help for any command\n  sub     a sub\n\nFlags:\n  -h, --help      show help, then exit\n",
+			"app an app\n\nUsage:\n  app [flags] [command] [args]\n\nAvailable Commands:\n  help    show help for any command\n  sub     a sub\n\nFlags:\n  -h, --help  show help, then exit\n",
 		},
 		{
 			"version flag beside the version command", []Option{
@@ -592,7 +592,7 @@ func TestInheritedFlags(t *testing.T) {
 		},
 		{
 			"on in a child", tree(Help(InheritedFlags(true))), ss(`sub//child//--help`),
-			"child a child command\n\nUsage:\n  app sub child [flags] [args]\n\nFlags:\n  -h, --help      show help, then exit\n\nGlobal Flags:\n      --name string    the name of sub\n      --shared         a flag of sub\n  -c, --config string  the config file\n",
+			"child a child command\n\nUsage:\n  app sub child [flags] [args]\n\nFlags:\n  -h, --help  show help, then exit\n\nGlobal Flags:\n      --name string    the name of sub\n      --shared         a flag of sub\n  -c, --config string  the config file\n",
 		},
 		{
 			"on in the root", tree(Help(InheritedFlags(true))), ss(`--help`),
@@ -604,7 +604,7 @@ func TestInheritedFlags(t *testing.T) {
 		},
 		{
 			"on in one sub command", tree(Help(), Sub(Usage("other", "another sub command"), InheritedFlags(true))), ss(`other//--help`),
-			"other another sub command\n\nUsage:\n  app other [flags] [args]\n\nFlags:\n  -h, --help      show help, then exit\n\nGlobal Flags:\n  -c, --config string  the config file\n      --name string    the name\n",
+			"other another sub command\n\nUsage:\n  app other [flags] [args]\n\nFlags:\n  -h, --help  show help, then exit\n\nGlobal Flags:\n  -c, --config string  the config file\n      --name string    the name\n",
 		},
 	}
 	for _, test := range tests {

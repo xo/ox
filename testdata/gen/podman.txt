@@ -74,7 +74,7 @@ Flags:
 
 Options:
       --cdi-spec-dir string        Set the CDI spec directory path (may be set multiple times)
-                                   (default: [/etc/cdi])
+                                   (repeatable) (default: [/etc/cdi])
       --cgroup-manager string      Cgroup manager to use ("cgroupfs"|"systemd") (default:
                                    systemd)
       --config string              Path to directory containing authentication config file
@@ -84,14 +84,14 @@ Options:
       --events-backend string      Events backend to use ("file"|"journald"|"none") (default:
                                    journald)
       --hooks-dir string           Set the OCI hooks directory path (may be set multiple times)
-                                   (default: [/usr/share/containers/oci/hooks.d])
+                                   (repeatable) (default: [/usr/share/containers/oci/hooks.d])
       --identity string            path to SSH identity file, (CONTAINER_SSHKEY)
       --imagestore string          Path to the 'image store', different from 'graph root', use
                                    this to split storing the image into a separate 'image
                                    store', see 'man containers-storage.conf' for details
       --log-level string           Log messages above specified level (trace, debug, info,
                                    warn, warning, error, fatal, panic) (default: warn)
-      --module string              Load the containers.conf(5) module
+      --module string              Load the containers.conf(5) module (repeatable)
       --network-cmd-path string    Path to the command for configuring the network
       --network-config-dir string  Path of the configuration directory for networks
       --out string                 Send output (stdout) from podman to a file
@@ -102,11 +102,11 @@ Options:
                                    stored
       --runtime string             Path to the OCI-compatible binary used to run containers.
                                    (default: crun)
-      --runtime-flag string        add global flags for the container runtime
+      --runtime-flag string        add global flags for the container runtime (repeatable)
       --ssh string                 define the ssh mode (default: golang)
       --storage-driver string      Select which storage driver is used to manage storage of
                                    images and containers
-      --storage-opt string         Used to pass an option to the storage driver
+      --storage-opt string         Used to pass an option to the storage driver (repeatable)
       --syslog                     Output logging information to syslog as well as the console
       --tmpdir string              Path to the tmp directory for libpod state content.
       --transient-store            Enable transient container storage

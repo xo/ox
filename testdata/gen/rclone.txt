@@ -61,7 +61,7 @@ Available Commands:
   version          show rclone version information
 
 Flags:
-  -h, --help      show help, then exit
+  -h, --help  show help, then exit
 
 Use "rclone [command] --help" for more information about a command.
 Use "rclone help flags" for to see the global flags.

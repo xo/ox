@@ -520,6 +520,36 @@ func (cmd *Command) NegatedNames(g *Flag) []string {
 	return cmd.negatedNames(g, cmd.negatePrefixes())
 }
 
+// suggestFlag returns the long name, such as `--name`, that is nearest to
+// name within the command's help distance, or an empty string. It does not
+// return a name that the command line refuses there, or that help does not
+// show: that of a hidden or a deprecated flag, or of a flag with [ShortOnly]
+// or [SoleArg]. A name of one letter gets no suggestion, and a distance must
+// be less than the length of name, because any short name is near it.
+func (cmd *Command) suggestFlag(name string) string {
+	r := []rune(foldCase(name))
+	if len(r) < 2 {
+		return ""
+	}
+	best, suggested := min(maxDist(cmd), len(r)-1)+1, ""
+	prefixes := cmd.negatePrefixes()
+	for g := range cmd.WalkFlags(false, false) {
+		if g.ShortOnly || g.SoleArg {
+			continue
+		}
+		for _, s := range slices.Concat([]string{g.Name}, g.Aliases, cmd.negatedNames(g, prefixes)) {
+			if len(s) == 1 && s != g.Name {
+				// a short alias
+				continue
+			}
+			if dist := Ldist(r, []rune(foldCase(s))); dist < best {
+				best, suggested = dist, "--"+s
+			}
+		}
+	}
+	return suggested
+}
+
 // lazySubs builds the sub commands of a command the first time that they
 // are read.
 type lazySubs struct {

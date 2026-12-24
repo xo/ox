@@ -210,12 +210,12 @@ func TestArgHelp(t *testing.T) {
 		{
 			"with arg usage",
 			opts(Arg("src", "the file to copy"), Help(ArgUsage("EXTRA", "an extra line"))),
-			"app an app\n\nUsage:\n  app [flags] src\n\nArguments:\n  src     the file to copy\n  EXTRA   an extra line\n\nFlags:\n  -h, --help      show help, then exit\n",
+			"app an app\n\nUsage:\n  app [flags] src\n\nArguments:\n  src     the file to copy\n  EXTRA   an extra line\n\nFlags:\n  -h, --help  show help, then exit\n",
 		},
 		{
 			"spec wins",
 			opts(Arg("src", "the file to copy"), Help(Spec("SOURCE"))),
-			"app an app\n\nUsage:\n  app SOURCE\n\nArguments:\n  src     the file to copy\n\nFlags:\n  -h, --help      show help, then exit\n",
+			"app an app\n\nUsage:\n  app SOURCE\n\nArguments:\n  src     the file to copy\n\nFlags:\n  -h, --help  show help, then exit\n",
 		},
 		{
 			"column",

@@ -332,7 +332,8 @@ Specific design considerations of the `ox` package:
 - Deferred default value expansion
 - Standard help, version and shell completion
 - Command, argument, and flag completion
-- Suggestions for command names, aliases, and suggested names
+- Suggestions for command names, aliases, and suggested names, and for long
+  flags
 - Argument validation and advanced shell completion support
 - Plus forms of short flags, as bash takes `+o name` and `+ex`, with
   `ox.AllowPlus()`, and a hook that reads the sign with `ctx.IsPlus()`.

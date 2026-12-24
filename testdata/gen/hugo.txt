@@ -36,7 +36,7 @@ Flags:
       --configDir string          config dir (default: config)
   -c, --contentDir string         filesystem path to content directory
   -d, --destination string        filesystem path to write files to
-      --disableKinds string       disable different kind of pages (home, RSS etc.)
+      --disableKinds string       disable different kind of pages (home, RSS etc.) (repeatable)
       --enableGitInfo             add Git revision, date, author, and CODEOWNERS info to the
                                   pages
   -e, --environment string        build environment
@@ -61,12 +61,13 @@ Flags:
       --printUnusedTemplates      print warnings on unused templates.
       --quiet                     build in quiet mode
       --renderSegments string     named segments to render (configured in the segments config)
+                                  (repeatable)
   -M, --renderToMemory            render to memory (mostly useful when running the server)
   -s, --source string             filesystem path to read files relative from
       --templateMetrics           display metrics about template executions
       --templateMetricsHints      calculate some improvement hints when combined with
                                   --templateMetrics
-  -t, --theme string              themes to use (located in /themes/THEMENAME/)
+  -t, --theme string              themes to use (located in /themes/THEMENAME/) (repeatable)
       --themesDir string          filesystem path to themes directory
       --trace file                write trace to file (not useful in general)
   -w, --watch                     watch filesystem for changes and recreate as needed

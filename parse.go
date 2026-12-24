@@ -164,6 +164,9 @@ func ParseFlagLong(ctx *Context, cmd *Command, s string, args []string) ([]strin
 		if ae := (*ambiguousError)(nil); errors.As(err, &ae) {
 			fe.Matches = ae.names
 		}
+		if DefaultSuggestionsEnabled && fe.Kind == ErrUnknownFlag {
+			fe.Suggested = cmd.suggestFlag(arg)
+		}
 		if ctx.Continue(cmd, fe) {
 			return args, nil
 		}
@@ -367,7 +370,7 @@ func (vars Vars) fill(ctx *Context, g *Flag, val any) error {
 	if g.Type == CountT {
 		n, err := strconv.ParseUint(strs[0], 10, 16)
 		if err != nil {
-			return fmt.Errorf("%w: count %q: %w", ErrInvalidValue, strs[0], err)
+			return fmt.Errorf("%w: count: %w", ErrInvalidValue, &parseError{typ: uint16(0), s: strs[0], err: err})
 		}
 		for range n {
 			if err := vars.set(ctx, g, "", false, true); err != nil {

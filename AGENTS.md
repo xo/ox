@@ -5,7 +5,7 @@ builds a tree of commands and sub commands, converts each flag value to a Go
 type, and writes the help, the version and the shell completion for the tree.
 A flag default can hold variables, such as `$HOME/.${APPNAME|lower}rc`, and
 `ox` expands them from the environment and from config loaders. `dbtpl`,
-`iv` and `wallgrab` use `ox`, and `usql` moves to it. See D22.
+`iv`, `usql` and `wallgrab` use `ox`. See D22.
 
 ## Standing rules
 

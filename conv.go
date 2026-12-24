@@ -13,6 +13,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/xo/ox/text"
 )
 
 // As converts a [Value] to type T.
@@ -430,7 +432,35 @@ func asBool(val any) (bool, error) {
 	case s == "":
 		return false, nil
 	}
-	return strconv.ParseBool(strings.ToLower(s))
+	b, err := strconv.ParseBool(strings.ToLower(s))
+	if err != nil {
+		return false, &parseError{typ: false, s: s, err: err}
+	}
+	return b, nil
+}
+
+// parseError is the error of a text that strconv cannot parse. Its message
+// does not name the func of strconv, and [errors.As] finds the
+// [strconv.NumError].
+type parseError struct {
+	// typ is a value of the type that the text does not convert to.
+	typ any
+	s   string
+	err error
+}
+
+// Error satisfies the [error] interface.
+func (err *parseError) Error() string {
+	msg := text.ValueInvalid
+	if errors.Is(err.err, strconv.ErrRange) {
+		msg = text.ValueOutOfRange
+	}
+	return fmt.Sprintf(msg, err.s, fmt.Sprintf("%T", err.typ))
+}
+
+// Unwrap returns the error of strconv.
+func (err *parseError) Unwrap() error {
+	return err.err
 }
 
 // asBytes converts to []byte. It is not like asString, which should be used in
@@ -516,7 +546,7 @@ func asInt[T inti](val any) (T, error) {
 	}
 	v, err := strconv.ParseInt(s, 10, bitSize[T]())
 	if err != nil {
-		return 0, err
+		return 0, &parseError{typ: T(0), s: s, err: err}
 	}
 	return T(v), nil
 }
@@ -554,7 +584,7 @@ func asUint[T uinti](val any) (T, error) {
 	}
 	v, err := strconv.ParseUint(s, 10, bitSize[T]())
 	if err != nil {
-		return 0, err
+		return 0, &parseError{typ: T(0), s: s, err: err}
 	}
 	return T(v), nil
 }
@@ -580,7 +610,7 @@ func asFloat[T floati](val any) (T, error) {
 	}
 	v, err := strconv.ParseFloat(s, bitSize[T]())
 	if err != nil {
-		return 0, err
+		return 0, &parseError{typ: T(0), s: s, err: err}
 	}
 	return T(v), nil
 }
@@ -606,7 +636,7 @@ func asComplex[T complexi](val any) (T, error) {
 	}
 	v, err := strconv.ParseComplex(s, bitSize[T]())
 	if err != nil {
-		return 0, err
+		return 0, &parseError{typ: T(0), s: s, err: err}
 	}
 	return T(v), nil
 }

@@ -445,7 +445,7 @@ func (help *CommandHelp) SpecString() string {
 func (help *CommandHelp) AddArgs(w StringWriter) {
 	args := make([]HelpLine, 0, len(help.Command.Positional)+len(help.Args))
 	for _, a := range help.Command.Positional {
-		args = append(args, HelpLine{Name: a.name(), Usage: help.FlagUsage(a.Flag)})
+		args = append(args, HelpLine{Name: a.name(), Usage: help.withDefault(a.Flag, a.Flag.Usage)})
 	}
 	args = append(args, help.Args...)
 	if len(args) == 0 {
@@ -584,20 +584,32 @@ func (help *CommandHelp) AddFooter(w StringWriter) {
 }
 
 // FlagUsage returns the usage of the flag that help writes, with the text of
-// its default value unless [Flag.NoDefault] is set. A required flag gets the
-// text of [text.FlagRequired], and not its default, because a default does
-// not count as a value. [CommandHelp.Context] expands the default. Without a
-// context, the default is as the program wrote it, such as `$HOME/.apprc`.
+// its default value unless [Flag.NoDefault] is set. A slice, an array or a map
+// flag without a [Flag.Spec] gets the text of [text.FlagRepeatable] before the
+// default. A required flag gets the text of [text.FlagRequired], and not its
+// default, because a default does not count as a value. [CommandHelp.Context]
+// expands the default. Without a context, the default is as the program wrote
+// it, such as `$HOME/.apprc`.
 func (help *CommandHelp) FlagUsage(g *Flag) string {
+	usage := g.Usage
+	if text.FlagRepeatable != "" && g.Spec == "" && (g.Type == SliceT || g.Type == ArrayT || g.Type == MapT) {
+		usage += " " + text.FlagRepeatable
+	}
+	return help.withDefault(g, usage)
+}
+
+// withDefault returns the usage of the flag or the positional argument g,
+// with the text of its default, or of [text.FlagRequired].
+func (help *CommandHelp) withDefault(g *Flag, usage string) string {
 	if g.Required {
-		return g.Usage + " " + text.FlagRequired
+		return usage + " " + text.FlagRequired
 	}
 	if g.Def == nil || g.Type == HookT || g.NoArg || g.NoDefault {
-		return g.Usage
+		return usage
 	}
 	def, err := help.Context.Expand(g.Def)
 	if err != nil {
-		return g.Usage
+		return usage
 	}
 	// a default that is not a string, such as Default(3)
 	s, err := asString[string](def)
@@ -607,7 +619,7 @@ func (help *CommandHelp) FlagUsage(g *Flag) string {
 	if g.Home {
 		s = homePath(s)
 	}
-	return g.Usage + " " + fmt.Sprintf(text.FlagDefault, s)
+	return usage + " " + fmt.Sprintf(text.FlagDefault, s)
 }
 
 // writeFlags writes the flags that help shows. When sections is true, each

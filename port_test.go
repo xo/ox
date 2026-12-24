@@ -333,7 +333,7 @@ func TestPortRangeHelp(t *testing.T) {
 	}
 	for _, exp := range []string{
 		"--ports portrange  the ports (default: 8000-8099)",
-		"--allow portrange  the allowed ports\n",
+		"--allow portrange  the allowed ports (repeatable)\n",
 	} {
 		if !strings.Contains(buf.String(), exp) {
 			t.Errorf("expected help to contain %q, got:\n%s", exp, buf.String())

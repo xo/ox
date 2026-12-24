@@ -299,7 +299,7 @@ func TestRunError(t *testing.T) {
 		{"exec error", []string{"fail"}, errFail, ""},
 		{"unknown flag", []string{"--nope"}, ErrUnknownFlag, ""},
 		{"too many args", []string{"a", "b"}, ErrInvalidArgCount, ""},
-		{"help", []string{"--help"}, nil, "app an app\n\nUsage:\n  app [flags] [args]\n\nFlags:\n  -v, --version   show version, then exit\n  -h, --help      show help, then exit\n"},
+		{"help", []string{"--help"}, nil, "app an app\n\nUsage:\n  app [flags] [args]\n\nFlags:\n  -v, --version  show version, then exit\n  -h, --help     show help, then exit\n"},
 		{"version", []string{"--version"}, nil, "app 1.2.3\n"},
 	}
 	for _, test := range tests {

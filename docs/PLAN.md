@@ -16,7 +16,7 @@ reader can find a decision by its number.
 | [D8](#d8-each-default-is-a-package-level-variable-that-a-caller-can-replace-decided) | Each default is a package level variable that a caller can replace | Decided |
 | [D9](#d9-help-version-and-completion-are-built-in-and-the-completion-scripts-come-from-cobra-decided) | Help, version and completion are built in, and the completion scripts come from cobra | Decided |
 | [D10](#d10-only-a-root-that-has-sub-commands-gets-a-help-command-and-a-version-command-decided) | Only a root that has sub commands gets a help command and a version command | Decided |
-| [D11](#d11-an-unknown-command-gets-a-suggestion-within-a-levenshtein-distance-of-2-decided) | An unknown command gets a suggestion within a Levenshtein distance of 2 | Decided |
+| [D11](#d11-an-unknown-command-gets-a-suggestion-within-a-levenshtein-distance-of-2-decided-amended-by-d61) | An unknown command gets a suggestion within a Levenshtein distance of 2 | Decided. Amended by D61 |
 | [D12](#d12-golangci-lint-enables-every-linter-and-disables-a-list-decided-amended-by-d49) | golangci-lint enables every linter and disables a list | Decided. Amended by D49 |
 | [D13](#d13-the-examples-include-command-trees-generated-from-the-help-of-real-tools-decided-amended-by-d31) | The examples include command trees generated from the help of real tools | Decided. Amended by D31 |
 | [D14](#d14-a-default-value-is-expanded-with-bash-like-interpolation-decided) | A default value is expanded with bash-like interpolation | Decided |
@@ -66,6 +66,7 @@ reader can find a decision by its number.
 | [D58](#d58-a-command-can-read-flags-as-gnu-getopt_long-does-decided) | A command can read flags as GNU getopt_long does | Decided |
 | [D59](#d59-a-command-can-read-the-old-forms-of-gnu-programs-decided) | A command can read the old forms of GNU programs | Decided |
 | [D60](#d60-strcase-splits-a-run-of-capitals-by-the-usual-rule-decided) | strcase splits a run of capitals by the usual rule | Decided |
+| [D61](#d61-errors-and-help-name-the-flag-the-type-and-the-count-in-plain-words-decided-amends-d11) | Errors and help name the flag, the type and the count in plain words | Decided. Amends D11 |
 
 ## Purpose
 
@@ -81,31 +82,33 @@ defaults that a caller can change. It is not meant to support every use case.
 
 ## Current state
 
-This section is at `bb2641a` (2026-09-27), with the changes staged on
-2026-11-26, which split the modules and add config loading.
+This section is at `3cd7d17` (2026-12-12), which is `v0.10.2`, with the
+changes of D61.
 
 1. The root package imports the standard library and two of its own
    subpackages, `strcase` and `text`. See D1.
-2. Flag parsing, the type system, help, version, the completion of command
-   and flag names, and suggestions work, and the tests cover them.
-   `go test ./...` and `tinygo test ./...` pass in CI.
+2. Flag parsing, the type system, help, version, completion and suggestions
+   work, and the tests cover them. CI runs `go test ./...` with Go 1.25, 1.26
+   and the stable release, and `tinygo test ./...` with TinyGo 0.44.0 and
+   0.45.0 (D56).
 3. Completion completes command and flag names, flag values, positional
    values, hidden aliases and the values of a `CompFunc`, and help can look
    like psql's help with `HelpColumn` (D35). zsh shows no corrections (B47).
-4. Config files of JSON, YAML, TOML and HCL, and the environment, fill the
-   flags (D34). The tests in `conf_test.go` and in the `test` module cover
-   each format and the order of the sources.
+4. Config files of JSON, YAML, TOML, HCL and INI, and the environment, fill
+   the flags (D34, D43). The tests in `conf_test.go` and in the `test` module
+   cover the formats and the order of the sources.
 5. `AppFrom` builds a program from a struct and its doc comments (D30), and
-   `cmd/oxdoc` writes the doc comments from `go generate`. It replaces the
-   sketch of D20.
-6. The repository is seven modules (D33): the root, which requires nothing,
-   `color`, `glob`, `hcl`, `toml`, `yaml` and `test`. Each module has the tag `v0.1.0`, such as `yaml/v0.1.0`, since 2026-11-27. Each `go.mod`
-   declares `go 1.25`, and the `uuid` type needs Go 1.27 (D24). Every module
-   passes `go vet` and its tests with Go 1.25, 1.26 and 1.27.
-7. `golangci-lint` reports 156 findings in the root, and no CI job runs it.
-   See D12, and D36 for the count.
-8. `dbtpl`, `iv` and `wallgrab` use `ox`. `usql` requires `v0.1.0` since
-   2026-11-27, in its commit `2aff65d`. See D22.
+   `cmd/oxdoc` writes the doc comments from `go generate`. `metadoc` writes
+   man pages and Markdown (D48).
+6. The repository is five modules (D33): the root, which requires nothing,
+   `hcl`, `toml`, `yaml` and `test`. D42 removed `color` and `glob`. The
+   newest tags of the sub modules are `hcl/v0.2.0`, `toml/v0.2.0` and
+   `yaml/v0.2.0`, and each one requires `ox` `v0.2.0`. The `uuid` type needs
+   Go 1.27 (D24).
+7. CI runs `golangci-lint` on each module, and each module must have no
+   finding (D49).
+8. `dbtpl`, `iv`, `usql` and `wallgrab` use `ox`. On 2026-12-25, `dbtpl`, `iv`
+   and `usql` require `v0.10.2`, and `usql` does not require `cobra`. See D22.
 
 ## Direction
 
@@ -308,7 +311,7 @@ Reason, from the title of `9732515`: "Stop adding help command to sub
 commands by default". `97980da` fixed a "double help command issue" on the
 same day.
 
-### D11. An unknown command gets a suggestion within a Levenshtein distance of 2. Decided.
+### D11. An unknown command gets a suggestion within a Levenshtein distance of 2. Decided. Amended by D61.
 
 Commits: `833e93a` (2024-12-07), `e81aab3` (2024-12-17), `063e988`
 (2024-12-18), `2171252` (2025-01-02).
@@ -2362,6 +2365,40 @@ started a word. So it gave `my_https_erver` for `MyHTTPServer`,
 8. Each exported name and signature stays the same, so that `dbtpl` builds.
    A run of capitals with no lower case letter after it is still ambiguous.
    The longest initialism wins, so `HTTPSERVER` is `https_erver`.
+
+### D61. Errors and help name the flag, the type and the count in plain words. Decided. Amends D11.
+
+A maintainer asked on 2026-12-25 to fix the five faults of W3 in the backlog
+of `xo/ox-site`, which its transcripts showed with `v0.9.1`. An agent chose
+how to fix each one, and a maintainer accepted the choices the same day.
+
+1. An unknown long flag gets a suggestion, as an unknown command does (D11).
+   `FlagError.Suggested` holds the nearest long name, such as `--name` for
+   `--naem`, and `FlagError.ErrorDetails` gives the text that
+   `DefaultErrorHandler` writes. The text of the error is as before.
+   `DefaultSuggestionsEnabled`, `DefaultFoldCase` and `MaxDist` apply. A
+   hidden or a deprecated flag, and a flag with `ShortOnly` or `SoleArg`,
+   is not suggested. The distance must be less than the length of the name,
+   so that `--xy` does not suggest each flag of two letters.
+2. `ValidArgs(1, 1)` writes "takes 1 arg" and `ValidArgs(2, 2)` writes
+   "takes 2 args". Before, they wrote "takes 1-1 args" and "takes 2-2 args".
+3. The error of a number or a bool names the value and the type, such as
+   `"many" is not a valid int` or `"300" is out of range for int8`. Before,
+   it held the text of `strconv`. `errors.As` still finds the
+   `strconv.NumError`.
+4. `DefaultFlagWidth` is 0, and was 8. The minimum made the column of the
+   flags too wide in the help of each command whose flags are all shorter than
+   that, such as `completion`, whose one flag is `--help`. The help of `completion bash`
+   was never too wide, because `--no-descriptions` needs that column. A
+   program that wants the old layout sets `DefaultFlagWidth` to 8.
+5. Help and `metadoc` write `(repeatable)` after the usage of a slice, an
+   array or a map flag. A flag with a `Spec` of its own does not get it, so
+   the help of `usql` does not change. A positional argument does not get
+   it, because the usage line shows `files...`. An empty
+   `text.FlagRepeatable` turns it off.
+
+Points 4 and 5 change the help of programs that did not ask for a change, so
+11 files of `testdata/gen` changed.
 
 ## Open questions for the maintainers
 

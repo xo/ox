@@ -54,7 +54,7 @@ func TestUsqlSample(t *testing.T) {
 		{"hidden and deprecated aliases", []string{"--no-psqlrc", "--no-rc"}, "dsn: \ncommands and files: []\noptions: []\nout: \nconfig: \nno init: true single transaction: false\nno password: false force password: false\ndump: false []\n", false},
 		{"psql's -h fails", []string{"-h", "host"}, "usql: -h: unknown flag\nTry \"usql --help\" for more information.\n", true},
 		{"two DSNs", []string{"a", "b"}, "usql: command usql: wrong number of arguments\nTry \"usql --help\" for more information.\n", true},
-		{"an optional value is refused", []string{"--no-init=maybe"}, "usql: --no-init: invalid value: strconv.ParseBool: parsing \"maybe\": invalid syntax\nTry \"usql --help\" for more information.\n", true},
+		{"an optional value is refused", []string{"--no-init=maybe"}, "usql: --no-init: invalid value: \"maybe\" is not a valid bool\nTry \"usql --help\" for more information.\n", true},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {

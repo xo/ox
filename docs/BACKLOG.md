@@ -44,6 +44,9 @@ and B54 closed the same day (D45, D46, D47 and D48), then B56, B57 and B58
 
 ## Priority 1: needed before usql moves, or wrong today
 
+No item is open. `usql` moved to `ox`, and requires `v0.10.2` on 2026-12-25. The
+rest of this section is the record of what the move needed.
+
 The `usql` session said on 2026-11-26 that a maintainer decided that `usql`
 moves from `cobra` to `ox` now (D22). Later that day it said that a
 maintainer decided two more things: `usql` drops its `USQL_<OPTION>`

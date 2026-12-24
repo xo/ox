@@ -119,7 +119,7 @@ func TestApp(t *testing.T) {
 			"sub help", []string{"run", "--help"},
 			"run run the app\n\nUsage:\n  app run [N]\n\nAliases:\n  run, r, go\n\nFlags:\n  -c, --count int  the count\n  -h, --help       show help, then exit\n",
 		},
-		{"sub without a doc", []string{"list", "--help"}, "list\n\nUsage:\n  app list [flags] [args]\n\nFlags:\n  -h, --help      show help, then exit\n"},
+		{"sub without a doc", []string{"list", "--help"}, "list\n\nUsage:\n  app list [flags] [args]\n\nFlags:\n  -h, --help  show help, then exit\n"},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {

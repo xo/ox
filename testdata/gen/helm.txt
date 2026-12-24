@@ -86,7 +86,7 @@ Flags:
       --debug                          enable verbose output
       --kube-apiserver string          the address and the port for the Kubernetes API server
       --kube-as-group string           group to impersonate for the operation, this flag can be
-                                       repeated to specify multiple groups.
+                                       repeated to specify multiple groups. (repeatable)
       --kube-as-user string            username to impersonate for the operation
       --kube-ca-file string            the certificate authority file for the Kubernetes API
                                        server connection

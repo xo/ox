@@ -50,7 +50,7 @@ Options:
       --field-manager string         Name of the manager used to track field ownership.
                                      (default: kubectl-create)
   -f, --filename string              Filename, directory, or URL to files to use to create the
-                                     resource
+                                     resource (repeatable)
   -k, --kustomize string             Process the kustomization directory. This flag can't be
                                      used together with -f or -R.
   -o, --output string                Output format. One of: (json, yaml, name, go-template,

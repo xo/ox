@@ -167,7 +167,7 @@ func TestExtend(t *testing.T) {
 		}
 		return cmd.Sub(Usage("__docs", "the docs"), Hidden(true), Special(docsSpecial))
 	})
-	help := "app an app\n\nUsage:\n  app [flags] [args]\n\nFlags:\n  -v, --version   show version, then exit\n  -h, --help      show help, then exit\n"
+	help := "app an app\n\nUsage:\n  app [flags] [args]\n\nFlags:\n  -v, --version  show version, then exit\n  -h, --help     show help, then exit\n"
 	tests := []struct {
 		name string
 		opts []Option

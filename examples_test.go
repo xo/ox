@@ -345,7 +345,7 @@ func ExampleSub_help() {
 	//   remove  remove a remote
 	//
 	// Flags:
-	//   -h, --help      show help, then exit
+	//   -h, --help  show help, then exit
 	//
 	// Use "git remote [command] --help" for more information about a command.
 }
@@ -647,8 +647,8 @@ func ExampleInheritedFlags() {
 	//   app show [flags] [args]
 	//
 	// Flags:
-	//       --all       show every key
-	//   -h, --help      show help, then exit
+	//       --all   show every key
+	//   -h, --help  show help, then exit
 	//
 	// Global Flags:
 	//   -c, --config string  the config file
@@ -1983,7 +1983,7 @@ func ExampleArg_variadic() {
 	//   FILE    the files to print
 	//
 	// Flags:
-	//   -h, --help      show help, then exit
+	//   -h, --help  show help, then exit
 }
 
 // ExampleApp builds a command from a struct and its doc comments.
