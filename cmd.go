@@ -991,6 +991,8 @@ func (fs *FlagSet) Option() option {
 }
 
 // With adds the flags to the flag set.
+//
+//go:noinline
 func (fs *FlagSet) With(flags ...*Flag) *FlagSet {
 	if fs == nil {
 		fs = Flags()
@@ -1000,6 +1002,8 @@ func (fs *FlagSet) With(flags ...*Flag) *FlagSet {
 }
 
 // Var adds a variable to the flag set.
+//
+//go:noinline
 func (fs *FlagSet) Var(name, usage string, opts ...Option) *FlagSet {
 	if fs == nil {
 		fs = Flags()
@@ -1013,230 +1017,320 @@ func (fs *FlagSet) Var(name, usage string, opts ...Option) *FlagSet {
 }
 
 // String adds a string variable to the flag set.
+//
+//go:noinline
 func (fs *FlagSet) String(name, usage string, opts ...Option) *FlagSet {
 	return fs.Var(name, usage, prepend(opts, Option(StringT))...)
 }
 
 // Bytes adds a []byte variable to the flag set.
+//
+//go:noinline
 func (fs *FlagSet) Bytes(name, usage string, opts ...Option) *FlagSet {
 	return fs.Var(name, usage, prepend(opts, Option(BytesT))...)
 }
 
 // Base64 adds a base64 encoded []byte variable to the flag set.
+//
+//go:noinline
 func (fs *FlagSet) Base64(name, usage string, opts ...Option) *FlagSet {
 	return fs.Var(name, usage, prepend(opts, Option(Base64T))...)
 }
 
 // Hex adds a hex encoded []byte variable to the flag set.
+//
+//go:noinline
 func (fs *FlagSet) Hex(name, usage string, opts ...Option) *FlagSet {
 	return fs.Var(name, usage, prepend(opts, Option(HexT))...)
 }
 
 // Bool adds a bool variable to the flag set.
+//
+//go:noinline
 func (fs *FlagSet) Bool(name, usage string, opts ...Option) *FlagSet {
 	return fs.Var(name, usage, prepend(opts, Option(BoolT))...)
 }
 
 // Byte adds a byte variable to the flag set.
+//
+//go:noinline
 func (fs *FlagSet) Byte(name, usage string, opts ...Option) *FlagSet {
 	return fs.Var(name, usage, prepend(opts, Option(ByteT))...)
 }
 
 // Rune adds a rune variable to the flag set.
+//
+//go:noinline
 func (fs *FlagSet) Rune(name, usage string, opts ...Option) *FlagSet {
 	return fs.Var(name, usage, prepend(opts, Option(RuneT))...)
 }
 
 // Int64 adds a int64 variable to the flag set.
+//
+//go:noinline
 func (fs *FlagSet) Int64(name, usage string, opts ...Option) *FlagSet {
 	return fs.Var(name, usage, prepend(opts, Option(Int64T))...)
 }
 
 // Int32 adds a int32 variable to the flag set.
+//
+//go:noinline
 func (fs *FlagSet) Int32(name, usage string, opts ...Option) *FlagSet {
 	return fs.Var(name, usage, prepend(opts, Option(Int32T))...)
 }
 
 // Int16 adds a int16 variable to the flag set.
+//
+//go:noinline
 func (fs *FlagSet) Int16(name, usage string, opts ...Option) *FlagSet {
 	return fs.Var(name, usage, prepend(opts, Option(Int16T))...)
 }
 
 // Int8 adds a int8 variable to the flag set.
+//
+//go:noinline
 func (fs *FlagSet) Int8(name, usage string, opts ...Option) *FlagSet {
 	return fs.Var(name, usage, prepend(opts, Option(Int8T))...)
 }
 
 // Int adds a int variable to the flag set.
+//
+//go:noinline
 func (fs *FlagSet) Int(name, usage string, opts ...Option) *FlagSet {
 	return fs.Var(name, usage, prepend(opts, Option(IntT))...)
 }
 
 // Uint64 adds a uint64 variable to the flag set.
+//
+//go:noinline
 func (fs *FlagSet) Uint64(name, usage string, opts ...Option) *FlagSet {
 	return fs.Var(name, usage, prepend(opts, Option(Uint64T))...)
 }
 
 // Uint32 adds a uint32 variable to the flag set.
+//
+//go:noinline
 func (fs *FlagSet) Uint32(name, usage string, opts ...Option) *FlagSet {
 	return fs.Var(name, usage, prepend(opts, Option(Uint32T))...)
 }
 
 // Uint16 adds a uint16 variable to the flag set.
+//
+//go:noinline
 func (fs *FlagSet) Uint16(name, usage string, opts ...Option) *FlagSet {
 	return fs.Var(name, usage, prepend(opts, Option(Uint16T))...)
 }
 
 // Uint8 adds a uint8 variable to the flag set.
+//
+//go:noinline
 func (fs *FlagSet) Uint8(name, usage string, opts ...Option) *FlagSet {
 	return fs.Var(name, usage, prepend(opts, Option(Uint8T))...)
 }
 
 // Uint adds a uint variable to the flag set.
+//
+//go:noinline
 func (fs *FlagSet) Uint(name, usage string, opts ...Option) *FlagSet {
 	return fs.Var(name, usage, prepend(opts, Option(UintT))...)
 }
 
 // Float64 adds a float64 variable to the flag set.
+//
+//go:noinline
 func (fs *FlagSet) Float64(name, usage string, opts ...Option) *FlagSet {
 	return fs.Var(name, usage, prepend(opts, Option(Float64T))...)
 }
 
 // Float32 adds a float32 variable to the flag set.
+//
+//go:noinline
 func (fs *FlagSet) Float32(name, usage string, opts ...Option) *FlagSet {
 	return fs.Var(name, usage, prepend(opts, Option(Float32T))...)
 }
 
 // Complex128 adds a complex128 variable to the flag set.
+//
+//go:noinline
 func (fs *FlagSet) Complex128(name, usage string, opts ...Option) *FlagSet {
 	return fs.Var(name, usage, prepend(opts, Option(Complex128T))...)
 }
 
 // Complex64 adds a complex64 variable to the flag set.
+//
+//go:noinline
 func (fs *FlagSet) Complex64(name, usage string, opts ...Option) *FlagSet {
 	return fs.Var(name, usage, prepend(opts, Option(Complex64T))...)
 }
 
 // Timestamp adds a [time.Time] variable to the flag set in the expected format
 // of [time.RFC3339].
+//
+//go:noinline
 func (fs *FlagSet) Timestamp(name, usage string, opts ...Option) *FlagSet {
 	return fs.Var(name, usage, prepend(opts, Option(TimestampT))...)
 }
 
 // DateTime adds a [time.Time] variable to the flag set in the expected format
 // of [time.DateTime].
+//
+//go:noinline
 func (fs *FlagSet) DateTime(name, usage string, opts ...Option) *FlagSet {
 	return fs.Var(name, usage, prepend(opts, Option(DateTimeT))...)
 }
 
 // Date adds a [time.Time] variable to the flag set in the expected format of
 // [time.DateOnly].
+//
+//go:noinline
 func (fs *FlagSet) Date(name, usage string, opts ...Option) *FlagSet {
 	return fs.Var(name, usage, prepend(opts, Option(DateT))...)
 }
 
 // Duration adds a [time.Duration] variable to the flag set.
+//
+//go:noinline
 func (fs *FlagSet) Duration(name, usage string, opts ...Option) *FlagSet {
 	return fs.Var(name, usage, prepend(opts, Option(DurationT))...)
 }
 
 // Size adds a [Size] variable to the flag set.
+//
+//go:noinline
 func (fs *FlagSet) Size(name, usage string, opts ...Option) *FlagSet {
 	return fs.Var(name, usage, prepend(opts, Option(SizeT))...)
 }
 
 // Rate adds a [Rate] variable to the flag set.
+//
+//go:noinline
 func (fs *FlagSet) Rate(name, usage string, opts ...Option) *FlagSet {
 	return fs.Var(name, usage, prepend(opts, Option(RateT))...)
 }
 
 // Path adds a path variable to the flag set. See [PathT].
+//
+//go:noinline
 func (fs *FlagSet) Path(name, usage string, opts ...Option) *FlagSet {
 	return fs.Var(name, usage, prepend(opts, Option(PathT))...)
 }
 
 // File adds a variable to the flag set for a file that exists. See [FileT].
+//
+//go:noinline
 func (fs *FlagSet) File(name, usage string, opts ...Option) *FlagSet {
 	return fs.Var(name, usage, prepend(opts, Option(FileT))...)
 }
 
 // Dir adds a variable to the flag set for a directory that exists. See
 // [DirT].
+//
+//go:noinline
 func (fs *FlagSet) Dir(name, usage string, opts ...Option) *FlagSet {
 	return fs.Var(name, usage, prepend(opts, Option(DirT))...)
 }
 
 // Count adds a count variable to the flag set.
+//
+//go:noinline
 func (fs *FlagSet) Count(name, usage string, opts ...Option) *FlagSet {
 	return fs.Var(name, usage, prepend(opts, Option(CountT))...)
 }
 
 // BigInt adds a [math/big.Int] variable to the flag set.
+//
+//go:noinline
 func (fs *FlagSet) BigInt(name, usage string, opts ...Option) *FlagSet {
 	return fs.Var(name, usage, prepend(opts, Option(BigIntT))...)
 }
 
 // BigFloat adds a [math/big.Float] variable to the flag set.
+//
+//go:noinline
 func (fs *FlagSet) BigFloat(name, usage string, opts ...Option) *FlagSet {
 	return fs.Var(name, usage, prepend(opts, Option(BigFloatT))...)
 }
 
 // BigRat adds a [math/big.Rat] variable to the flag set.
+//
+//go:noinline
 func (fs *FlagSet) BigRat(name, usage string, opts ...Option) *FlagSet {
 	return fs.Var(name, usage, prepend(opts, Option(BigRatT))...)
 }
 
 // Addr adds a [netip.Addr] variable to the flag set.
+//
+//go:noinline
 func (fs *FlagSet) Addr(name, usage string, opts ...Option) *FlagSet {
 	return fs.Var(name, usage, prepend(opts, Option(AddrT))...)
 }
 
 // AddrPort adds a [netip.AddrPort] variable to the flag set.
+//
+//go:noinline
 func (fs *FlagSet) AddrPort(name, usage string, opts ...Option) *FlagSet {
 	return fs.Var(name, usage, prepend(opts, Option(AddrPortT))...)
 }
 
 // CIDR adds a [netip.Prefix] variable to the flag set.
+//
+//go:noinline
 func (fs *FlagSet) CIDR(name, usage string, opts ...Option) *FlagSet {
 	return fs.Var(name, usage, prepend(opts, Option(CIDRT))...)
 }
 
 // Regexp adds a [regexp.Regexp] variable to the flag set.
+//
+//go:noinline
 func (fs *FlagSet) Regexp(name, usage string, opts ...Option) *FlagSet {
 	return fs.Var(name, usage, prepend(opts, Option(RegexpT))...)
 }
 
 // URL adds a [url.URL] variable to the flag set.
+//
+//go:noinline
 func (fs *FlagSet) URL(name, usage string, opts ...Option) *FlagSet {
 	return fs.Var(name, usage, prepend(opts, Option(URLT))...)
 }
 
 // PortRange adds a [PortRange] variable to the flag set.
+//
+//go:noinline
 func (fs *FlagSet) PortRange(name, usage string, opts ...Option) *FlagSet {
 	return fs.Var(name, usage, prepend(opts, Option(PortRangeT))...)
 }
 
 // UUID adds a uuid variable to the flag set.
+//
+//go:noinline
 func (fs *FlagSet) UUID(name, usage string, opts ...Option) *FlagSet {
 	return fs.Var(name, usage, prepend(opts, Option(UUIDT))...)
 }
 
 // Slice adds a slice variable to the flag set.
+//
+//go:noinline
 func (fs *FlagSet) Slice(name, usage string, opts ...Option) *FlagSet {
 	return fs.Var(name, usage, prepend(opts, Option(SliceT))...)
 }
 
 // Array adds a array variable to the flag set.
+//
+//go:noinline
 func (fs *FlagSet) Array(name, usage string, opts ...Option) *FlagSet {
 	return fs.Var(name, usage, prepend(opts, Option(ArrayT))...)
 }
 
 // Map adds a map variable to the flag set.
+//
+//go:noinline
 func (fs *FlagSet) Map(name, usage string, opts ...Option) *FlagSet {
 	return fs.Var(name, usage, prepend(opts, Option(MapT))...)
 }
 
 // Hook adds a hook to the flag set.
+//
+//go:noinline
 func (fs *FlagSet) Hook(name, usage string, f any, opts ...Option) *FlagSet {
 	return fs.Var(name, usage, prepend(opts, Option(HookT), NoArg(true, ""), Default(f))...)
 }

@@ -66,6 +66,8 @@ type ArgOption = Option
 
 // Args is a [Run]/[RunContext]/[Context] option to set the command-line
 // arguments.
+//
+//go:noinline
 func Args(args ...string) ContextOption {
 	return option{
 		name: "Args",
@@ -78,6 +80,8 @@ func Args(args ...string) ContextOption {
 
 // Interpolate is a [Run]/[RunContext]/[Context] option to set a interpolation
 // func.
+//
+//go:noinline
 func Interpolate(interpolate func(*Context, any) (any, error)) ContextOption {
 	return option{
 		name: "Interpolate",
@@ -90,6 +94,8 @@ func Interpolate(interpolate func(*Context, any) (any, error)) ContextOption {
 
 // Lookup is a [Run]/[RunContext]/[Context] option to set the func that looks
 // up a config variable.
+//
+//go:noinline
 func Lookup(lookup func(*Context, ConfigType, string) (any, error)) ContextOption {
 	return option{
 		name: "Lookup",
@@ -102,6 +108,8 @@ func Lookup(lookup func(*Context, ConfigType, string) (any, error)) ContextOptio
 
 // Override is a [Run]/[RunContext]/[Context] option to set a override
 // expansion func.
+//
+//go:noinline
 func Override(override func(ConfigType, string) (any, bool, error)) ContextOption {
 	return option{
 		name: "Override",
@@ -114,6 +122,8 @@ func Override(override func(ConfigType, string) (any, bool, error)) ContextOptio
 
 // OverrideMap is a [Run]/[RunContext]/[Context] option to override expansion
 // variables using a map.
+//
+//go:noinline
 func OverrideMap(override map[string]string) ContextOption {
 	return option{
 		name: "OverrideMap",
@@ -132,6 +142,8 @@ func OverrideMap(override map[string]string) ContextOption {
 
 // Pipe is a [Run]/[RunContext]/[Context] option to set the standard in, out,
 // and error.
+//
+//go:noinline
 func Pipe(stdin io.Reader, stdout, stderr io.Writer) ContextOption {
 	return option{
 		name: "Pipe",
@@ -143,6 +155,8 @@ func Pipe(stdin io.Reader, stdout, stderr io.Writer) ContextOption {
 }
 
 // Exec is a [Command] option to set the exec func.
+//
+//go:noinline
 func Exec[F ExecType](f F) CommandOption {
 	return option{
 		name: "Exec",
@@ -160,6 +174,8 @@ func Exec[F ExecType](f F) CommandOption {
 // func. The before funcs run from the root down to the command that runs. When
 // one returns an error, the run stops: no later before func, no exec func and
 // no after func runs. Help, the version and completion do not run it.
+//
+//go:noinline
 func Before[F ExecType](f F) CommandOption {
 	return option{
 		name: "Before",
@@ -178,6 +194,8 @@ func Before[F ExecType](f F) CommandOption {
 // one returns. The run returns the errors of the exec func and of the after
 // funcs, joined with [errors.Join]. Help, the version and completion do not
 // run it.
+//
+//go:noinline
 func After[F ExecType](f F) CommandOption {
 	return option{
 		name: "After",
@@ -191,6 +209,8 @@ func After[F ExecType](f F) CommandOption {
 
 // Defaults is a [Command] option to add [Version], [Comp], and [Help] options
 // to the command. Note that the order is important.
+//
+//go:noinline
 func Defaults(opts ...Option) CommandOption {
 	options := []Option{Version(), Comp(), Help(opts...)}
 	return option{
@@ -224,6 +244,8 @@ func Defaults(opts ...Option) CommandOption {
 //	)
 //
 // See [FlagsFrom] for more information for available tag options.
+//
+//go:noinline
 func From[T *E, E any](val T) CommandOption {
 	return option{
 		name: "From",
@@ -276,11 +298,15 @@ func From[T *E, E any](val T) CommandOption {
 // Go keeps no doc comment in a program, so the program registers them with
 // [RegisterDoc]. The tool `github.com/xo/ox/cmd/oxdoc` writes those calls
 // from `go generate`.
+//
+//go:noinline
 func App[T *E, E any](v T) CommandOption {
 	return appOption(v, "")
 }
 
 // Sub is a [Command] option to create a sub command.
+//
+//go:noinline
 func Sub(opts ...Option) CommandOption {
 	return option{
 		name: "Sub",
@@ -295,6 +321,8 @@ func Sub(opts ...Option) CommandOption {
 // help, version and completion of [Defaults]. A package outside ox uses it to
 // add to the command tree, as [github.com/xo/ox/metadoc.Command] does. The
 // name names the option in an error.
+//
+//go:noinline
 func Extend(name string, f func(*Command) error) CommandOption {
 	return option{
 		name: name,
@@ -310,6 +338,8 @@ func Extend(name string, f func(*Command) error) CommandOption {
 
 // Version is a [Command] option to hook --version with version output derived
 // from Go's build info.
+//
+//go:noinline
 func Version() CommandOption {
 	return option{
 		name: "Version",
@@ -339,6 +369,8 @@ func Version() CommandOption {
 // command. When the version is empty or [DefaultVersionPlaceholder], the
 // command gets the version of the build info, from [BuildVersion], if the
 // build info has one.
+//
+//go:noinline
 func VersionString(version string) CommandOption {
 	return option{
 		name: "VersionString",
@@ -351,6 +383,8 @@ func VersionString(version string) CommandOption {
 
 // AppNameVersion is a [Command] option to set the root app name and version.
 // Mostly used with [AppFrom]. It treats the version as [VersionString] does.
+//
+//go:noinline
 func AppNameVersion(name, version string) CommandOption {
 	return option{
 		name: "AppNameVersion",
@@ -370,6 +404,8 @@ func AppNameVersion(name, version string) CommandOption {
 //
 // Additionalyl, a `help` subcommand will be added to the root command if the
 // root command has at least one other subcommand not named `help`.
+//
+//go:noinline
 func Help(opts ...Option) CommandFlagOption {
 	return option{
 		name: "Help",
@@ -396,6 +432,8 @@ func Help(opts ...Option) CommandFlagOption {
 }
 
 // Comp is a [Command] option to enable command completion.
+//
+//go:noinline
 func Comp() CommandOption {
 	return option{
 		name: "Comp",
@@ -426,6 +464,8 @@ func Comp() CommandOption {
 // order. Each path is interpolated, such as "$APPCONFIG/config.yaml". A later
 // file wins over an earlier one. A file that does not exist is skipped. The
 // format comes from the extension of the file. See [RegisterConfigFormat].
+//
+//go:noinline
 func ConfigFiles(paths ...string) CommandOption {
 	return option{
 		name: "ConfigFiles",
@@ -453,6 +493,8 @@ func ConfigFiles(paths ...string) CommandOption {
 //
 // Interpolation still reads the OS, so $HOME and $APPCONFIG are directories of
 // the OS.
+//
+//go:noinline
 func ConfigFS(fsys fs.FS) CommandOption {
 	return option{
 		name: "ConfigFS",
@@ -468,6 +510,8 @@ func ConfigFS(fsys fs.FS) CommandOption {
 
 // ConfigRequired is a root [Command] option that makes it an error when no
 // config file exists.
+//
+//go:noinline
 func ConfigRequired() CommandOption {
 	return option{
 		name: "ConfigRequired",
@@ -486,6 +530,8 @@ func ConfigRequired() CommandOption {
 // and each "-" as "_", such as APP_LOG_LEVEL for --log-level. The command
 // line wins over the environment, and the environment wins over the config
 // files and the default. See [NoEnv] and [EnvVar].
+//
+//go:noinline
 func EnvPrefix(prefix string) CommandOption {
 	return option{
 		name: "EnvPrefix",
@@ -501,6 +547,8 @@ func EnvPrefix(prefix string) CommandOption {
 
 // ArgsFunc is a [Command] option to add funcs to command's argument validation
 // funcs.
+//
+//go:noinline
 func ArgsFunc(funcs ...func([]string) error) CommandOption {
 	return option{
 		name: "ArgsFunc",
@@ -516,6 +564,8 @@ func ArgsFunc(funcs ...func([]string) error) CommandOption {
 // allowed argument values. A minimum/maximum < 0 means no minimum/maximum.
 // Completion offers the values at each position up to the maximum. See
 // [Command.ValidArgs].
+//
+//go:noinline
 func ValidArgs(minimum, maximum int, values ...string) CommandOption {
 	return option{
 		name: "ValidArgs",
@@ -565,6 +615,8 @@ func ValidArgs(minimum, maximum int, values ...string) CommandOption {
 // environment or a config file, [Context.Validate] returns an error that
 // wraps [ErrOnlyOneOf] and names them. A default does not count. The struct
 // tag option is `onlyoneof:GROUP`, which adds the flag to the group GROUP.
+//
+//go:noinline
 func OnlyOneOf(names ...string) CommandOption {
 	return groupCommandOption("OnlyOneOf", RuleOnlyOneOf, names)
 }
@@ -574,6 +626,8 @@ func OnlyOneOf(names ...string) CommandOption {
 // environment or a config file, and others do not, [Context.Validate]
 // returns an error that wraps [ErrAllOrNoneOf] and names them. A default does
 // not count. The struct tag option is `allornoneof:GROUP`.
+//
+//go:noinline
 func AllOrNoneOf(names ...string) CommandOption {
 	return groupCommandOption("AllOrNoneOf", RuleAllOrNoneOf, names)
 }
@@ -583,6 +637,8 @@ func AllOrNoneOf(names ...string) CommandOption {
 // config file, [Context.Validate] returns an error that wraps
 // [ErrAtLeastOneOf] and names them. A default does not count. The struct tag
 // option is `atleastoneof:GROUP`.
+//
+//go:noinline
 func AtLeastOneOf(names ...string) CommandOption {
 	return groupCommandOption("AtLeastOneOf", RuleAtLeastOneOf, names)
 }
@@ -627,6 +683,8 @@ func groupCommandOption(name string, rule Rule, names []string) CommandOption {
 // variadic, with the type [SliceT] and an [Elem], and it then takes each
 // argument that is left. Help writes each argument in the usage line and in
 // the `Arguments:` section, and completion completes it by its type.
+//
+//go:noinline
 func Arg(name, usage string, opts ...Option) CommandOption {
 	return option{
 		name: "Arg",
@@ -642,6 +700,8 @@ func Arg(name, usage string, opts ...Option) CommandOption {
 
 // Optional is an [ArgOption] that makes a positional argument optional, so
 // that the command runs without it.
+//
+//go:noinline
 func Optional() ArgOption {
 	return option{
 		name: "Optional",
@@ -653,6 +713,8 @@ func Optional() ArgOption {
 }
 
 // Parent is a [Command] option to set the command's parent.
+//
+//go:noinline
 func Parent(parent *Command) CommandOption {
 	return option{
 		name: "Parent",
@@ -664,6 +726,8 @@ func Parent(parent *Command) CommandOption {
 }
 
 // Name is a [Command]/[Flag] option to set the command/flag's name.
+//
+//go:noinline
 func Name(name string) CommandFlagOption {
 	return option{
 		name: "Name",
@@ -680,6 +744,8 @@ func Name(name string) CommandFlagOption {
 
 // Usage is a [Command]/[Flag] option to set the command/flag's name, usage,
 // and aliases.
+//
+//go:noinline
 func Usage(name, usage string) CommandFlagOption {
 	return option{
 		name: "Usage",
@@ -695,6 +761,8 @@ func Usage(name, usage string) CommandFlagOption {
 }
 
 // Aliases is a [Command]/[Flag] option to add aliases for the command/flag.
+//
+//go:noinline
 func Aliases(aliases ...string) CommandFlagOption {
 	return option{
 		name: "Aliases",
@@ -711,6 +779,8 @@ func Aliases(aliases ...string) CommandFlagOption {
 
 // HiddenAliases is a [Flag] option to add aliases that help does not write.
 // A hidden alias parses like any alias, and completion offers it.
+//
+//go:noinline
 func HiddenAliases(aliases ...string) FlagOption {
 	return option{
 		name: "HiddenAliases",
@@ -724,6 +794,8 @@ func HiddenAliases(aliases ...string) FlagOption {
 // DeprecatedAliases is a [Flag] option to add aliases that neither help nor
 // completion shows. A deprecated alias parses like any alias, so an old name
 // keeps working.
+//
+//go:noinline
 func DeprecatedAliases(aliases ...string) FlagOption {
 	return option{
 		name: "DeprecatedAliases",
@@ -744,6 +816,8 @@ func DeprecatedAliases(aliases ...string) FlagOption {
 // returns [CompNoFilter]. Completion corrects no result. If f returns no
 // completions and does not return [CompNoFileComp], the shell completes file
 // names.
+//
+//go:noinline
 func CompFunc(f func(ctx *Context, toComplete string) ([]Completion, CompDirective, error)) CommandFlagOption {
 	return option{
 		name: "CompFunc",
@@ -766,6 +840,8 @@ func CompFunc(f func(ctx *Context, toComplete string) ([]Completion, CompDirecti
 // only the short name, such as `-1` or `-d DELIM`. The flag must have a short
 // name, and it cannot have an alias, a negated form or a value of
 // [HelpValue], because each one is a long name.
+//
+//go:noinline
 func ShortOnly() FlagOption {
 	return option{
 		name: "ShortOnly",
@@ -786,6 +862,8 @@ func ShortOnly() FlagOption {
 // `-vh` fail with [ErrUnknownFlag]. The flag cannot have a negated
 // form. Pass SoleArg to [Help] to give the help flag of Help the rule. The
 // struct tag option is `solearg`.
+//
+//go:noinline
 func SoleArg() CommandFlagOption {
 	return option{
 		name: "SoleArg",
@@ -800,6 +878,8 @@ func SoleArg() CommandFlagOption {
 }
 
 // Short is a [Flag] option to add a flag's short (single character) alias.
+//
+//go:noinline
 func Short(short string) FlagOption {
 	return option{
 		name: "Short",
@@ -814,6 +894,8 @@ func Short(short string) FlagOption {
 }
 
 // Split is a [Flag] option to add a flag's split separator.
+//
+//go:noinline
 func Split(split string) FlagOption {
 	return option{
 		name: "Split",
@@ -861,6 +943,8 @@ func Split(split string) FlagOption {
 // Strftime refuses any other directive, and text between the directives that
 // Go reads as a part of a time, such as 1 or Jan. Its error wraps
 // [ErrInvalidLayout].
+//
+//go:noinline
 func Strftime(layout string) FlagOption {
 	return option{
 		name: "Strftime",
@@ -883,6 +967,8 @@ func Strftime(layout string) FlagOption {
 }
 
 // Suggested is a [Command] option to add suggested names for the command.
+//
+//go:noinline
 func Suggested(suggested ...string) CommandOption {
 	return option{
 		name: "Suggested",
@@ -903,6 +989,8 @@ func Suggested(suggested ...string) CommandOption {
 // StopAtArg on a command with sub commands still finds them. A sub command
 // does not inherit StopAtArg. A `--` before the first positional argument
 // ends the flags, as it does without StopAtArg.
+//
+//go:noinline
 func StopAtArg() CommandOption {
 	return option{
 		name: "StopAtArg",
@@ -925,6 +1013,8 @@ func StopAtArg() CommandOption {
 // accepts, including the flags that it inherits. A prefix does not match a
 // hidden flag, a deprecated flag or a deprecated alias, which need their
 // exact name. A short flag needs its exact name too.
+//
+//go:noinline
 func Abbrev() CommandOption {
 	return option{
 		name: "Abbrev",
@@ -942,6 +1032,8 @@ func Abbrev() CommandOption {
 // [ErrUnknownFlag], and a lone `+` is skipped. A command takes each word so
 // when it or a parent has PlusWords, so a sub command inherits it. A program
 // that takes an argument such as the `+%Y` of `date` does not use it.
+//
+//go:noinline
 func PlusWords() CommandOption {
 	return option{
 		name: "PlusWords",
@@ -963,6 +1055,8 @@ func PlusWords() CommandOption {
 // as a flag: not after `--`, not for the value of a flag, and not after the
 // first positional argument of a command with [StopAtArg]. A sub command
 // inherits f.
+//
+//go:noinline
 func NumberWords(f func(i int, word string) ([]string, bool)) CommandOption {
 	return option{
 		name: "NumberWords",
@@ -990,6 +1084,8 @@ func NumberWords(f func(i int, word string) ([]string, bool)) CommandOption {
 // command inherits it. Getopt does not turn on [Abbrev] or [StopAtArg]. A
 // command with Getopt and [LetterClusters] fails with [ErrInvalidValue],
 // because the two read the value of a short flag in different ways.
+//
+//go:noinline
 func Getopt() CommandOption {
 	return option{
 		name: "Getopt",
@@ -1008,6 +1104,8 @@ func Getopt() CommandOption {
 // it. It applies to the `+` forms too. A command reads its letters so when it
 // or a parent has LetterClusters, so a sub command inherits it. A long flag
 // does not change.
+//
+//go:noinline
 func LetterClusters() CommandOption {
 	return option{
 		name: "LetterClusters",
@@ -1026,6 +1124,8 @@ func LetterClusters() CommandOption {
 // from the next word. `--` still ends the flags. A command reads its long
 // flags so when it or a parent has BashLongFlags, so a sub command inherits
 // it (D54).
+//
+//go:noinline
 func BashLongFlags() CommandOption {
 	return option{
 		name: "BashLongFlags",
@@ -1063,6 +1163,8 @@ func BashLongFlags() CommandOption {
 //
 // NegateBools is not one of the [Defaults], because it changes how the
 // command line parses.
+//
+//go:noinline
 func NegateBools(prefixes ...string) CommandOption {
 	return option{
 		name: "NegateBools",
@@ -1109,6 +1211,8 @@ func validPrefix(p string) bool {
 // [NegateBools], the flag takes the prefixes of the root command. A flag
 // that is not a bool flag refuses Negatable(true) with
 // [ErrAppliedToInvalidType].
+//
+//go:noinline
 func Negatable(negatable bool) FlagOption {
 	return option{
 		name: "Negatable",
@@ -1132,6 +1236,8 @@ func Negatable(negatable bool) FlagOption {
 // flag with AllowPlus. Each letter must then name such a flag. Any other word
 // that starts with `+`, such as the `+%Y` of `date`, stays an argument. The
 // struct tag option is `plus`.
+//
+//go:noinline
 func AllowPlus() FlagOption {
 	return option{
 		name: "AllowPlus",
@@ -1148,6 +1254,8 @@ func AllowPlus() FlagOption {
 // reads [Context.NoValue] as true. Anywhere else, the flag takes its value as
 // before. A flag that takes no value refuses it with
 // [ErrAppliedToInvalidType].
+//
+//go:noinline
 func OptionalAtEnd() FlagOption {
 	return option{
 		name: "OptionalAtEnd",
@@ -1159,6 +1267,8 @@ func OptionalAtEnd() FlagOption {
 }
 
 // MapKey is a [Flag] option to set the flag's map key type.
+//
+//go:noinline
 func MapKey(mapKey Type) FlagOption {
 	return option{
 		name: "MapKey",
@@ -1170,6 +1280,8 @@ func MapKey(mapKey Type) FlagOption {
 }
 
 // Elem is a [Flag] option to set the flag's element type.
+//
+//go:noinline
 func Elem(elem Type) FlagOption {
 	return option{
 		name: "Elem",
@@ -1189,6 +1301,8 @@ func Elem(elem Type) FlagOption {
 //
 //	ox.Flags().
 //		Var("fg", "the foreground color", ox.TypeFor[colors.Color]())
+//
+//go:noinline
 func TypeFor[T any]() FlagOption {
 	return option{
 		name: "TypeFor",
@@ -1205,6 +1319,8 @@ func TypeFor[T any]() FlagOption {
 }
 
 // BindRef is a [Flag] option to bind a reflected value to a flag.
+//
+//go:noinline
 func BindRef(value reflect.Value, set *bool) FlagOption {
 	return option{
 		name: "BindRef",
@@ -1220,6 +1336,8 @@ func BindRef(value reflect.Value, set *bool) FlagOption {
 }
 
 // Bind is a [Flag] option to bind a variable to a flag.
+//
+//go:noinline
 func Bind[T *E, E any](v T) FlagOption {
 	return option{
 		name: "Bind",
@@ -1235,6 +1353,8 @@ func Bind[T *E, E any](v T) FlagOption {
 }
 
 // BindSet is a [Flag] option to bind a variable and a set variable to a flag.
+//
+//go:noinline
 func BindSet[T *E, E any](v T, set *bool) FlagOption {
 	return option{
 		name: "BindSet",
@@ -1276,6 +1396,8 @@ func BindSet[T *E, E any](v T, set *bool) FlagOption {
 //	ox.Default("$CFG{a.b.c}") - expands to the first registered config file that returns a non-nil value and nil error for key a.b.c
 //
 // See [Context.Interpolate] for further details.
+//
+//go:noinline
 func Default(def any) FlagOption {
 	return option{
 		name: "Default",
@@ -1288,6 +1410,8 @@ func Default(def any) FlagOption {
 
 // NoDefault is a [Flag] option to hide the "(default: ...)" text of the flag
 // in help. Use it when the usage of the flag already names its default.
+//
+//go:noinline
 func NoDefault() FlagOption {
 	return option{
 		name: "NoDefault",
@@ -1300,6 +1424,8 @@ func NoDefault() FlagOption {
 
 // NoArg is a [Flag] option to set that the flag expects no argument, and the
 // default value to set.
+//
+//go:noinline
 func NoArg(noArg bool, def any) FlagOption {
 	return option{
 		name: "NoArg",
@@ -1315,6 +1441,8 @@ func NoArg(noArg bool, def any) FlagOption {
 // as `--help[=options]`. The flag takes no argument, as with [NoArg], so a
 // value must follow an `=`, such as `--help=commands`. It keeps the default
 // that [NoArg] sets, and sets the empty string when there is none.
+//
+//go:noinline
 func OptionalValue(spec string) FlagOption {
 	return option{
 		name: "OptionalValue",
@@ -1338,6 +1466,8 @@ func OptionalValue(spec string) FlagOption {
 // write a topic of its own to [Context.Stdout], and `--help` still writes the
 // help of the command. Without funcs, the flag takes the value as it takes
 // any other value.
+//
+//go:noinline
 func HelpValue(value, usage string, funcs ...func(*Context) error) FlagOption {
 	return option{
 		name: "HelpValue",
@@ -1350,6 +1480,8 @@ func HelpValue(value, usage string, funcs ...func(*Context) error) FlagOption {
 
 // Abs is a [Flag] option to make the value of a path flag absolute. A
 // relative path is joined to the working directory.
+//
+//go:noinline
 func Abs() FlagOption {
 	return option{
 		name: "Abs",
@@ -1363,6 +1495,8 @@ func Abs() FlagOption {
 // Real is a [Flag] option to resolve each symbolic link in the value of a
 // path flag, with [Realpath]. A path that does not exist is made absolute, as
 // with [Abs].
+//
+//go:noinline
 func Real() FlagOption {
 	return option{
 		name: "Real",
@@ -1376,6 +1510,8 @@ func Real() FlagOption {
 // Home is a [Flag] option to show the default of a path flag under the home
 // directory as `~` in help, such as `~/.config/app`. It does not change the
 // value.
+//
+//go:noinline
 func Home() FlagOption {
 	return option{
 		name: "Home",
@@ -1390,6 +1526,8 @@ func Home() FlagOption {
 // for a path flag, such as `Ext(".yaml", ".yml")`. bash and zsh complete only
 // the files with these extensions, and fish and PowerShell complete every
 // file. It does not refuse a value with another extension.
+//
+//go:noinline
 func Ext(exts ...string) FlagOption {
 	return option{
 		name: "Ext",
@@ -1402,6 +1540,8 @@ func Ext(exts ...string) FlagOption {
 
 // NotExist is a [Flag] option to make the value of a path flag a path that
 // must not exist yet, such as an output file.
+//
+//go:noinline
 func NotExist() FlagOption {
 	return option{
 		name: "NotExist",
@@ -1414,6 +1554,8 @@ func NotExist() FlagOption {
 
 // Key is a [Flag] option to set the flag's config lookup key for a registered
 // config file type.
+//
+//go:noinline
 func Key(typ, key string) FlagOption {
 	return option{
 		name: "Key",
@@ -1431,6 +1573,8 @@ func Key(typ, key string) FlagOption {
 // file. When the flag has a value, its file replaces the files of
 // [ConfigFiles], and the file must exist. Its default can read the
 // environment, such as "${env::APP_CONFIG}", and not a config file.
+//
+//go:noinline
 func ConfigFlag() FlagOption {
 	return option{
 		name: "ConfigFlag",
@@ -1444,6 +1588,8 @@ func ConfigFlag() FlagOption {
 // EnvVar is a [Flag] option to fill the flag from the environment variable
 // name, whatever the prefix of [EnvPrefix]. A hook flag is filled from the
 // environment only with EnvVar.
+//
+//go:noinline
 func EnvVar(name string) FlagOption {
 	return option{
 		name: "EnvVar",
@@ -1455,6 +1601,8 @@ func EnvVar(name string) FlagOption {
 }
 
 // NoEnv is a [Flag] option to keep the flag out of the environment.
+//
+//go:noinline
 func NoEnv() FlagOption {
 	return option{
 		name: "NoEnv",
@@ -1466,6 +1614,8 @@ func NoEnv() FlagOption {
 }
 
 // NoConfig is a [Flag] option to keep the flag out of the config files.
+//
+//go:noinline
 func NoConfig() FlagOption {
 	return option{
 		name: "NoConfig",
@@ -1481,6 +1631,8 @@ func NoConfig() FlagOption {
 // does not count. [Context.Validate] returns an error that wraps
 // [ErrRequiredFlag] and names each flag that has no value. Help marks the flag
 // with the text of `text.FlagRequired`. The struct tag option is `required`.
+//
+//go:noinline
 func Required() FlagOption {
 	return option{
 		name: "Required",
@@ -1510,6 +1662,8 @@ func groupOption(rule Rule, name string) FlagOption {
 }
 
 // Special is a [Flag] option to set a flag's special value.
+//
+//go:noinline
 func Special(special string) FlagOption {
 	return option{
 		name: "Special",
@@ -1525,6 +1679,8 @@ func Special(special string) FlagOption {
 }
 
 // Valid is a [Flag] option to add a allowed value validator to a flag.
+//
+//go:noinline
 func Valid[T cmp.Ordered](values ...T) FlagOption {
 	return option{
 		name: "Valid",
@@ -1539,6 +1695,8 @@ func Valid[T cmp.Ordered](values ...T) FlagOption {
 }
 
 // Section is a [Command]/[Flag] option to set the flag's help section.
+//
+//go:noinline
 func Section(section int) CommandFlagOption {
 	return option{
 		name: "Section",
@@ -1554,6 +1712,8 @@ func Section(section int) CommandFlagOption {
 }
 
 // Hidden is a [Command]/[Flag] option to set the command/flag's hidden.
+//
+//go:noinline
 func Hidden(hidden bool) CommandFlagOption {
 	return option{
 		name: "Hidden",
@@ -1569,6 +1729,8 @@ func Hidden(hidden bool) CommandFlagOption {
 }
 
 // Deprecated is a [Command]/[Flag] option to set the command/flag's deprecated.
+//
+//go:noinline
 func Deprecated(deprecated bool) CommandFlagOption {
 	return option{
 		name: "Deprecated",
@@ -1591,6 +1753,8 @@ func Deprecated(deprecated bool) CommandFlagOption {
 // Local changes only the command line. The environment, a config file or the
 // default still give the flag its value, as [Context.Fill] does for each flag
 // of the command and its parents.
+//
+//go:noinline
 func Local() FlagOption {
 	return option{
 		name: "Local",
@@ -1606,6 +1770,8 @@ func Local() FlagOption {
 // [context.Context] that holds the [Context]. Read it with [Ctx]. The parent
 // of that [context.Context] is [DefaultContext], because the parse runs
 // before [Context.Run].
+//
+//go:noinline
 func Hook(f func(context.Context) error) FlagOption {
 	return option{
 		name: "Hook",
@@ -1617,6 +1783,8 @@ func Hook(f func(context.Context) error) FlagOption {
 }
 
 // Banner is a [Help] option to set the banner.
+//
+//go:noinline
 func Banner(banner string) HelpOption {
 	return option{
 		name: "Banner",
@@ -1646,6 +1814,8 @@ func Banner(banner string) HelpOption {
 }
 
 // Spec is a [Flag]/[Help] option to set the use spec.
+//
+//go:noinline
 func Spec(spec string) FlagHelpOption {
 	return option{
 		name: "Spec",
@@ -1673,6 +1843,8 @@ func Spec(spec string) FlagHelpOption {
 }
 
 // Footer is a [Help] option to set the command/flag's footer.
+//
+//go:noinline
 func Footer(footer string) HelpOption {
 	return option{
 		name: "Footer",
@@ -1702,6 +1874,8 @@ func Footer(footer string) HelpOption {
 }
 
 // Example is a [Help] option to set the example.
+//
+//go:noinline
 func Example(example string) HelpOption {
 	return option{
 		name: "Example",
@@ -1732,6 +1906,8 @@ func Example(example string) HelpOption {
 
 // Sort is a [Command] option to set the sort for flags when used with a
 // [Command].
+//
+//go:noinline
 func Sort(sort bool) CommandOption {
 	return option{
 		name: "Sort",
@@ -1762,6 +1938,8 @@ func Sort(sort bool) CommandOption {
 
 // CommandSort is a [Command] option to set the sort for sub commands when used
 // with a [Command].
+//
+//go:noinline
 func CommandSort(commandSort bool) CommandOption {
 	return option{
 		name: "CommandSort",
@@ -1793,6 +1971,8 @@ func CommandSort(commandSort bool) CommandOption {
 // MaxDist is a [Command] option to set the maximum Levenshtein distance of the
 // suggestions and the corrections of the command. 0 keeps [DefaultMaxDist], and
 // a negative distance turns off the distance match for the command.
+//
+//go:noinline
 func MaxDist(maxDist int) CommandOption {
 	return option{
 		name: "MaxDist",
@@ -1823,6 +2003,8 @@ func MaxDist(maxDist int) CommandOption {
 
 // Sections is a [Help] option to set section names for commands when used with
 // a [Command] or flag sections when used with [Help].
+//
+//go:noinline
 func Sections(sections ...string) HelpOption {
 	return option{
 		name: "Sections",
@@ -1854,6 +2036,8 @@ func Sections(sections ...string) HelpOption {
 // ArgUsage is a [Help] option to add the name and the usage of a positional
 // argument, such as `DSN`. Help writes each one in an `Arguments:` section
 // after the usage, in the order of the options.
+//
+//go:noinline
 func ArgUsage(name, usage string) HelpOption {
 	f := func(help *CommandHelp) {
 		help.Args = append(help.Args, HelpLine{Name: name, Usage: usage})
@@ -1892,6 +2076,8 @@ func ArgUsage(name, usage string) HelpOption {
 // line break in it starts a new line at the column. Help also writes the
 // aliases of each flag. Without HelpColumn, or with a column of zero or less,
 // help uses the default layout.
+//
+//go:noinline
 func HelpColumn(column int) CommandOption {
 	return option{
 		name: "HelpColumn",
@@ -1926,6 +2112,8 @@ func HelpColumn(column int) CommandOption {
 // of a parent is not inherited (see [Local]), and a flag of a parent with the
 // name of a flag of the sub command is not shown. When the root command has
 // it, [Help] gives it to each sub command.
+//
+//go:noinline
 func InheritedFlags(show bool) CommandOption {
 	return option{
 		name: "InheritedFlags",

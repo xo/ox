@@ -67,6 +67,7 @@ reader can find a decision by its number.
 | [D59](#d59-a-command-can-read-the-old-forms-of-gnu-programs-decided) | A command can read the old forms of GNU programs | Decided |
 | [D60](#d60-strcase-splits-a-run-of-capitals-by-the-usual-rule-decided) | strcase splits a run of capitals by the usual rule | Decided |
 | [D61](#d61-errors-and-help-name-the-flag-the-type-and-the-count-in-plain-words-decided-amends-d11) | Errors and help name the flag, the type and the count in plain words | Decided. Amends D11 |
+| [D62](#d62-the-compiler-does-not-inline-the-funcs-that-declare-a-flag-decided) | The compiler does not inline the funcs that declare a flag | Decided |
 
 ## Purpose
 
@@ -2399,6 +2400,26 @@ how to fix each one, and a maintainer accepted the choices the same day.
 
 Points 4 and 5 change the help of programs that did not ask for a change, so
 11 files of `testdata/gen` changed.
+
+### D62. The compiler does not inline the funcs that declare a flag. Decided.
+
+The `hail` session proposed this on 2026-12-25, for its many applets, and a
+maintainer accepted it the same day.
+
+1. Each exported func that returns an option, such as `Short` and `Bind`, and
+   each method of `FlagSet` that returns the set, such as `String`, has a
+   `//go:noinline` line. Without it, the compiler copies the func into each
+   declaration of a flag.
+2. The programs of `_examples` got smaller, on linux/amd64 with `-trimpath`
+   and `-ldflags='-s -w'`: `rclone` by 688 KB, from 5.73 MB to 5.04 MB, and
+   `usql` by 41 KB. `kubectl`, `docker` and `greet` got smaller by 8 to
+   12 KB. The `hail` session measured 1.25 MB of about 88 MB.
+3. Neither group of funcs alone gives the whole gain. With only the options,
+   `rclone` got smaller by 369 KB, and with only `FlagSet`, by 475 KB.
+4. `BenchmarkCommandLine` showed no change in time or in memory for `ox`, and
+   no slower run of `ox-struct`. The start of `rclone` took about 5 ms with
+   and without the lines.
+5. `TestDeclFuncsAreNotInlined` fails on a func without the line.
 
 ## Open questions for the maintainers
 

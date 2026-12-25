@@ -5,6 +5,9 @@ package ox_test
 import (
 	"encoding/json"
 	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"io/fs"
 	"maps"
 	"os"
@@ -426,6 +429,59 @@ func TestTheReadmeShowsTheExamples(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestDeclFuncsAreNotInlined makes sure that each func that declares a flag
+// or an option has a go:noinline line (D62). These are the exported funcs of
+// the package that return an option, and the exported methods of FlagSet that
+// return the set. Without the line, the compiler copies the func into each
+// declaration of a flag, and a program with many flags grows.
+func TestDeclFuncsAreNotInlined(t *testing.T) {
+	t.Parallel()
+	files, err := filepath.Glob("*.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	fset, count := token.NewFileSet(), 0
+	for _, file := range files {
+		if strings.HasSuffix(file, "_test.go") {
+			continue
+		}
+		f, err := parser.ParseFile(fset, file, nil, parser.ParseComments|parser.SkipObjectResolution)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, d := range f.Decls {
+			fn, ok := d.(*ast.FuncDecl)
+			if !ok || !isDeclFunc(fn) {
+				continue
+			}
+			count++
+			if fn.Doc == nil || !slices.ContainsFunc(fn.Doc.List, func(c *ast.Comment) bool {
+				return c.Text == "//go:noinline"
+			}) {
+				t.Errorf("%s: %s has no //go:noinline line. Add it after the doc comment", fset.Position(fn.Pos()), fn.Name.Name)
+			}
+		}
+	}
+	if count == 0 {
+		t.Error("found no func that declares a flag or an option")
+	}
+}
+
+// isDeclFunc returns true when fn declares a flag or an option.
+func isDeclFunc(fn *ast.FuncDecl) bool {
+	if !fn.Name.IsExported() || fn.Type.Results == nil || len(fn.Type.Results.List) != 1 {
+		return false
+	}
+	switch typ := fn.Type.Results.List[0].Type.(type) {
+	case *ast.Ident:
+		return fn.Recv == nil && ast.IsExported(typ.Name) && strings.HasSuffix(typ.Name, "Option")
+	case *ast.StarExpr:
+		id, ok := typ.X.(*ast.Ident)
+		return ok && fn.Recv != nil && id.Name == "FlagSet"
+	}
+	return false
 }
 
 func read(t *testing.T, path string) string {

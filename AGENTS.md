@@ -264,6 +264,9 @@ it out of the TinyGo run. It reads files and not the package:
    shows with `$ cat _examples/...` differs from its file, or when the
    output of a `$ go run ./_examples/...` differs from what the program
    writes. Change both together.
+9. `TestDeclFuncsAreNotInlined` fails when an exported func that returns an
+   option, or a method of `FlagSet` that returns the set, has no
+   `//go:noinline` line (D62).
 
 ## Go conventions
 
@@ -284,7 +287,9 @@ case.
 
 Every option is a func that returns an `option` value with a `name` and the
 funcs for the targets that it changes. Return the alias that names where it
-goes, such as `CommandOption` or `FlagOption`. See D5.
+goes, such as `CommandOption` or `FlagOption`. See D5. Put a `//go:noinline`
+line after the doc comment, so that a program with many flags stays small. See
+D62.
 
 A receiver name is a short word for its type, and it is the same on every
 method of the type: `cmd` for `Command`, `fs` for `FlagSet`, `g` for `Flag`,
