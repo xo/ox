@@ -97,7 +97,9 @@ func TestPathTypes(t *testing.T) {
 // TestPathHome holds that [Home] shows a default under the home directory
 // as `~` in help, and keeps the value.
 func TestPathHome(t *testing.T) {
-	dir := t.TempDir()
+	// a short path, because help wraps a long one, such as a temporary folder
+	// of macOS
+	const dir = "/home/user"
 	t.Setenv("HOME", dir)
 	tests := []struct {
 		name string
